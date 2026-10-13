@@ -214,7 +214,7 @@ function App() {
       {view === 'grid' && <Grid data={data} setData={setData} back={() => setView('home')} />}
 
       {view === 'play' && current && <section className="play">
-        <div className="play-top"><button className="close" onClick={finishSession}>×</button><div className="bar"><i style={{width:`${((session.index % 10) + (isWordSession ? (session.step + 1) / 2 : 1)) * 10}%`}}/></div><span>∞ {session.index + 1}</span></div>
+        <div className="play-top"><button className="close" onClick={finishSession}>×</button><div className="bar"><i style={{width:`${((session.index % 10) + (isWordSession ? (session.step + 1) / 2 : 1)) * 10}%`}}/></div><span>∞ {session.index + 1}</span><button className="close sound-toggle" onClick={() => setData(d => ({ ...d, sound: !d.sound }))} aria-pressed={data.sound} aria-label={data.sound ? 'Couper la prononciation automatique' : 'Activer la prononciation automatique'}>{data.sound ? '🔊' : '🔇'}</button></div>
         {challengeMode === 'draw'
           ? <DrawChallenge key={`${current.id}-${session.index}`} card={current} answered={session.answered} allowEither={data.script === 'both'} onGrade={gradeDrawing} />
           : <>
