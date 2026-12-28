@@ -6,7 +6,7 @@ export const emptyStore = () => ({
   script: 'both', voice: 'mix', sound: true, effects: true, draw: false,
   points: 0, days: 0, lastDay: '', lastPlayed: 0,
   skills: {}, words: {}, finds: [], sinceFind: 0, records: {},
-  missions: [], missionsDone: 0, target: null, welcomed: false, returning: false
+  missions: [], missionsDone: 0, target: null, spam: { blocks: ['voyelles'], mode: 'quiz' }, welcomed: false, returning: false
 });
 
 export const localDay = now => {

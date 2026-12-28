@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { kana, units, unitOfKana, unitsForScript } from '../src/data/kana.js';
+import { blocks, kana, units, unitsOfBlock, unitOfKana, unitsForScript } from '../src/data/kana.js';
 import { mnemonicOf } from '../src/data/mnemonics.js';
 
 assert.equal(kana.length, 208, 'Le catalogue doit contenir 208 unités');
@@ -8,6 +8,7 @@ for (const script of ['hiragana', 'katakana']) {
   assert.equal(kana.filter(k => k.script === script).length, 104);
   assert.equal(unitsForScript(script).flatMap(u => u.kana).length, 104, `Les stations ${script} couvrent tout l'alphabet`);
 }
+assert.equal(blocks.flatMap(b => unitsOfBlock(b, 'both')).length, units.length, 'Les blocs couvrent toutes les stations');
 for (const k of kana) {
   assert.ok(k.char && k.romaji && k.pair);
   assert.ok(unitOfKana.has(k.id), `${k.char} n'appartient à aucune station`);

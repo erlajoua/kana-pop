@@ -70,3 +70,14 @@ export const kanaById = new Map(kana.map(k => [k.id, k]));
 export const unitById = new Map(units.map(u => [u.id, u]));
 export const unitOfKana = new Map(units.flatMap(u => u.kana.map(k => [k.id, u])));
 export const unitsForScript = script => units.filter(u => script === 'both' || u.script === script);
+
+export const blocks = [
+  { id: 'voyelles', label: 'Voyelles', sample: ['あいう', 'アイウ'], rows: ['a'] },
+  { id: 'k-s', label: 'K et S', sample: ['かさ', 'カサ'], rows: ['ka', 'sa'] },
+  { id: 't-n', label: 'T et N', sample: ['たな', 'タナ'], rows: ['ta', 'na'] },
+  { id: 'h-m', label: 'H et M', sample: ['はま', 'ハマ'], rows: ['ha', 'ma'] },
+  { id: 'y-r-w', label: 'Y, R, W et N', sample: ['やらわ', 'ヤラワ'], rows: ['ya', 'ra', 'wa'] },
+  { id: 'voiced', label: 'Sons voisés', sample: ['がざば', 'ガザバ'], rows: ['ga', 'za', 'da', 'ba', 'pa'] },
+  { id: 'combo', label: 'Combinaisons', sample: ['きゃしゅ', 'キャシュ'], rows: ['kya', 'nya', 'gya', 'bya'] }
+];
+export const unitsOfBlock = (block, script) => unitsForScript(script).filter(u => block.rows.includes(u.id.slice(2)));

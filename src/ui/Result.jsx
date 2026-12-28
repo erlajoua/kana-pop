@@ -51,7 +51,7 @@ export function Result({ store, result, onAgain, onHome, onNext }) {
 
     <div className="result-actions">
       <button className="primary wide" autoFocus onClick={isArcade || session.kind === 'free' ? onAgain : onNext}>
-        {isArcade ? 'Rejouer' : session.kind === 'free' ? 'Continuer l’entraînement' : 'Session suivante'}
+        {isArcade ? 'Rejouer' : session.kind === 'free' ? 'Continuer à spammer ∞' : 'Session suivante'}
       </button>
       <button className="plain wide" onClick={onHome}>Retour à la rue</button>
     </div>

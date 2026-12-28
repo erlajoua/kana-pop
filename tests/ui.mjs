@@ -135,6 +135,16 @@ for (const game of ARCADE) {
   await button('Retour à la rue').click();
 }
 
+await page.locator('.blocks button').filter({ hasText: 'K et S' }).click();
+await button('Spammer la sélection ∞').click();
+const spammed = new Set();
+for (let i = 0; i < 32; i++) { spammed.add((await respond()).id); await waitNext(); }
+assert.ok(await play.count(), 'Le spam ne s’arrête jamais tout seul');
+assert.equal(spammed.size, 15, `Voyelles + K et S attendus, vus : ${[...spammed]}`);
+await button('Arrêter').click();
+await button('Retour à la rue').click();
+assert.deepEqual((await readStore()).spam.blocks, ['voyelles', 'k-s'], 'La sélection est retenue');
+
 await tab('Ligne');
 await page.locator('.line button').first().click();
 for (const [mode, kind] of [['Reconnaître', /read|find/], ['Mots', /wordRead/], ['Écrire', /draw/]]) {

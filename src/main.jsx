@@ -71,7 +71,7 @@ function App() {
   return <div className={`app view-${view}`}>
     <main>
       {view === 'welcome' && <Welcome store={store} commit={commit} onScan={scan} onSkip={() => { commit({ welcomed: true }); setView('home'); }} />}
-      {view === 'home' && <Home store={store} onPlay={play} onSurprise={surprise} onPickWord={setWord} goTo={goTo} />}
+      {view === 'home' && <Home store={store} commit={commit} onPlay={play} onSurprise={surprise} onPickWord={setWord} goTo={goTo} />}
       {view === 'challenges' && <Challenges store={store} onPlay={play} />}
       {view === 'line' && <Line store={store} commit={commit} onPlay={play} onScan={scan} />}
       {view === 'notebook' && <Notebook store={store} commit={commit} onPickWord={setWord} />}

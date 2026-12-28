@@ -6,6 +6,7 @@ import { missionLabel } from '../core/missions.js';
 import { unitsForScript } from '../data/kana.js';
 import { words } from '../data/words.js';
 import { say } from '../core/audio.js';
+import { Spam } from './Spam.jsx';
 import { Street } from './Street.jsx';
 import { StationSign } from './StationSign.jsx';
 import { formatPoints, plural } from './signs.js';
@@ -26,7 +27,7 @@ export function Missions({ store }) {
   </li>)}</ul>;
 }
 
-export function Home({ store, onPlay, onSurprise, onPickWord, goTo }) {
+export function Home({ store, commit, onPlay, onSurprise, onPickWord, goTo }) {
   const now = useMemo(() => Date.now(), [store]);
   const wave = useMemo(() => buildWave(store, now), [store.skills, store.words, store.script, store.target, store.draw]);
   const unit = currentUnit(store) || unitsForScript(store.script).at(-1);
@@ -50,6 +51,7 @@ export function Home({ store, onPlay, onSurprise, onPickWord, goTo }) {
         </button>
         <button onClick={onSurprise}><b>Défi surprise</b><span>Un jeu tiré au hasard</span></button>
       </div>
+      <Spam store={store} commit={commit} onPlay={onPlay} />
       <section className="home-missions">
         <h2>Missions en cours</h2>
         <p>Une mission finie rapporte {MISSION_REWARD} W et une autre la remplace aussitôt.</p>

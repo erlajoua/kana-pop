@@ -5,6 +5,7 @@ chaque mot que tu sais lire allume la sienne pour de bon.
 
 - **Sessions** : 1 à 3 nouveaux kana, des rappels, puis les mots qu'ils débloquent. Sans limite par jour.
 - **Test éclair** : replace au bon endroit après une pause, sans refaire les stations.
+- **Spam** : blocs au choix, sans fin, depuis l'accueil.
 - **Consolider** : uniquement les kana fragiles.
 - **Défis** : six jeux à records, et trois missions toujours renouvelées.
 - **Ligne** : entraînement libre sur les stations choisies (reconnaître, écrire, mots).
