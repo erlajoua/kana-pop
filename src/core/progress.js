@@ -1,9 +1,9 @@
-import { INTERVALS, KNOWN_LEVEL, MAX_LEVEL, DAY, HOUR } from '../conf.js';
+import { DEFAULT_VOICE, INTERVALS, KNOWN_LEVEL, MAX_LEVEL, DAY, HOUR } from '../conf.js';
 import { kanaById, unitById, unitsForScript } from '../data/kana.js';
 import { words, wordById } from '../data/words.js';
 
 export const emptyStore = () => ({
-  script: 'both', voice: 'mix', sound: true, effects: true, draw: false,
+  script: 'both', voice: DEFAULT_VOICE, sound: true, effects: true, draw: false,
   points: 0, days: 0, lastDay: '', lastPlayed: 0,
   skills: {}, words: {}, finds: [], sinceFind: 0, records: {},
   missions: [], missionsDone: 0, target: null, spam: { blocks: ['voyelles'], mode: 'quiz' }, welcomed: false, returning: false

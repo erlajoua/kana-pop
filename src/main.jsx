@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { ARCADE, MIN_ANSWERS_FOR_RESULT } from './conf.js';
 import { isArcadeOpen } from './core/arcade.js';
-import { hush, preloadVoices } from './core/audio.js';
+import { hush, preloadVoice } from './core/audio.js';
 import { drawFind } from './core/finds.js';
 import { progressMissions } from './core/missions.js';
 import { pick } from './core/random.js';
@@ -30,7 +30,7 @@ function App() {
   const [result, setResult] = useState(null);
   const [word, setWord] = useState(null);
 
-  useEffect(() => { preloadVoices(store.voice); }, []);
+  useEffect(() => { preloadVoice(store.voice); }, [store.voice]);
   useEffect(() => { if (import.meta.env.PROD && 'serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js'); }, []);
   useEffect(() => { window.scrollTo(0, 0); }, [view, session?.key]);
 

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { FAMILIES, VOICES, VOICE_CREDIT, VOICE_MIX, VOICE_SAMPLE } from '../conf.js';
+import { FAMILIES, VOICES, VOICE_CREDIT, VOICE_SAMPLE } from '../conf.js';
 import { unitsForScript } from '../data/kana.js';
 import { wordById } from '../data/words.js';
 import { finds } from '../data/finds.js';
@@ -33,7 +33,6 @@ function Settings({ store, commit }) {
   return <div className="settings">
     <h2>Voix</h2>
     <div className="voices">
-      <button aria-pressed={store.voice === VOICE_MIX} onClick={() => chooseVoice(VOICE_MIX)}><b>Toutes</b><span>Elles alternent</span></button>
       {VOICES.map(v => <button key={v.id} aria-pressed={store.voice === v.id} onClick={() => chooseVoice(v.id)}><b>{v.name}</b><span>{v.mood}</span></button>)}
     </div>
     {toggles.map(([key, name, help]) => <label key={key} className="toggle"><span><b>{name}</b><small>{help}</small></span>
