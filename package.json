@@ -1,14 +1,16 @@
 {
   "name": "kana-pop",
   "private": true,
-  "version": "1.0.0",
+  "version": "2.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "test": "node tests/kana.test.js && node tests/words.test.js",
-    "test:ui": "node tests/ui.mjs"
+    "test": "node tests/kana.test.js && node tests/core.test.js && node tests/words.test.js",
+    "test:ui": "node tests/ui.mjs",
+    "build:voices": "node scripts/build-voices.mjs",
+    "build:fonts": "./scripts/build-fonts.sh"
   },
   "dependencies": {
     "@vitejs/plugin-react": "^4.3.4",

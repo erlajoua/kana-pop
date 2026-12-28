@@ -45,17 +45,28 @@ export const kana = [
   ...make(combos, 'combo', basics.length + voiced.length)
 ];
 
-export const stages = [
-  { id: 'voyelles', label: 'Voyelles', emoji: '🌱', filter: k => k.group === 'base' && k.order < 5 },
-  { id: 'k-s', label: 'K & S', emoji: '🍙', filter: k => k.group === 'base' && k.order >= 5 && k.order < 15 },
-  { id: 't-n', label: 'T & N', emoji: '🎋', filter: k => k.group === 'base' && k.order >= 15 && k.order < 25 },
-  { id: 'h-m', label: 'H & M', emoji: '🌸', filter: k => k.group === 'base' && k.order >= 25 && k.order < 35 },
-  { id: 'y-r-w', label: 'Y, R, W & N', emoji: '🗻', filter: k => k.group === 'base' && k.order >= 35 },
-  { id: 'voiced', label: 'Sons voisés', emoji: '⚡', filter: k => k.group === 'voiced' },
-  { id: 'combo', label: 'Combinaisons', emoji: '🚀', filter: k => k.group === 'combo' }
+const HIRAGANA = 'hiragana';
+const KATAKANA = 'katakana';
+
+const unitSpecs = [
+  ['a', 'base', 0, 5], ['ka', 'base', 5, 10], ['sa', 'base', 10, 15], ['ta', 'base', 15, 20],
+  ['na', 'base', 20, 25], ['ha', 'base', 25, 30], ['ma', 'base', 30, 35], ['ya', 'base', 35, 38],
+  ['ra', 'base', 38, 43], ['wa', 'base', 43, 46],
+  ['ga', 'voiced', 46, 51], ['za', 'voiced', 51, 56], ['da', 'voiced', 56, 61],
+  ['ba', 'voiced', 61, 66], ['pa', 'voiced', 66, 71],
+  ['kya', 'combo', 71, 80], ['nya', 'combo', 80, 92], ['gya', 'combo', 92, 98], ['bya', 'combo', 98, 104]
 ];
 
-export const getStageKana = (stageId, script = 'both') => {
-  const stage = stages.find(s => s.id === stageId) || stages[0];
-  return kana.filter(k => stage.filter(k) && (script === 'both' || k.script === script));
-};
+const makeUnits = script => unitSpecs.map(([name, group, from, to], index) => ({
+  id: `${script[0]}-${name}`,
+  script,
+  group,
+  index,
+  kana: kana.filter(k => k.script === script && k.order >= from && k.order < to)
+}));
+
+export const units = [...makeUnits(HIRAGANA), ...makeUnits(KATAKANA)];
+export const kanaById = new Map(kana.map(k => [k.id, k]));
+export const unitById = new Map(units.map(u => [u.id, u]));
+export const unitOfKana = new Map(units.flatMap(u => u.kana.map(k => [k.id, u])));
+export const unitsForScript = script => units.filter(u => script === 'both' || u.script === script);

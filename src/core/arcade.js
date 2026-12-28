@@ -1,0 +1,32 @@
+import { POINTS } from '../conf.js';
+import { currentUnit, levelOf, readableWords, seenKana } from './progress.js';
+import { units } from '../data/kana.js';
+import { kanaCard, wordCard } from './cards.js';
+import { pick } from './random.js';
+
+const MIN_POOL = 5;
+
+export function arcadePool(store) {
+  const seen = seenKana(store).filter(k => levelOf(store, k.id) >= 1);
+  return seen.length >= MIN_POOL ? seen : (currentUnit(store) || units[0]).kana;
+}
+
+export const isArcadeOpen = (game, store) => !game.needsWords || readableWords(store).length >= game.needsWords;
+
+export function arcadeCard(game, store, previousId, rng = Math.random) {
+  const kind = pick(game.kinds, rng);
+  if (kind === 'build') {
+    const list = readableWords(store);
+    const others = list.filter(w => w.id !== previousId);
+    return wordCard('build', pick(others.length ? others : list, rng), list, rng);
+  }
+  const pool = arcadePool(store);
+  const others = pool.filter(k => k.id !== previousId && (kind !== 'listen' || k.romaji !== 'wo'));
+  const [a, b] = [pick(others, rng), pick(others, rng)];
+  return kanaCard(kind, levelOf(store, a.id) <= levelOf(store, b.id) ? a : b, pool, rng);
+}
+
+export const multiplier = combo => Math.min(POINTS.maxMultiplier, 1 + Math.floor(combo / POINTS.comboStep));
+export const pointsFor = combo => POINTS.correct * multiplier(combo);
+export const cardSeconds = (game, count) =>
+  (game.perCard ? Math.max(game.perCardMin, game.perCard - count * game.perCardStep) : 0);

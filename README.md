@@ -1,25 +1,41 @@
 # Kana Pop
 
-Une PWA ludique, mobile-first et hors-ligne pour apprendre les 208 unités kana :
+Une PWA mobile et hors ligne pour apprendre les 208 kana en rallumant les enseignes d'une rue japonaise :
+chaque mot que tu sais lire allume la sienne pour de bon.
 
-- 46 hiragana + 46 katakana de base ;
-- 25 variantes voisées/semi-voisées dans chaque alphabet ;
-- 33 combinaisons dans chaque alphabet ;
-- entraînement infini sans limite de questions, répétition adaptative des kana faibles, XP, série et collection ;
-- prononciation japonaise via la synthèse vocale du navigateur.
+- **Sessions** : 1 à 3 nouveaux kana, des rappels, puis les mots qu'ils débloquent. Sans limite par jour.
+- **Test éclair** : replace au bon endroit après une pause, sans refaire les stations.
+- **Consolider** : uniquement les kana fragiles.
+- **Défis** : cinq jeux à records, et trois missions toujours renouvelées.
+- **Ligne** : entraînement libre sur les stations choisies (reconnaître, écrire, mots).
+- **Carnet** : kana, mots lus, trouvailles et réglages.
+
+La progression est dans le `localStorage` (`kana-pop-v2`). Celle de la version 1 est reprise au premier lancement.
 
 ## Développement
 
 ```bash
 npm install
 npm run dev
-```
-
-## Vérification
-
-```bash
 npm test
 npm run build
+APP_URL=http://127.0.0.1:5173/ npm run test:ui   # avec le serveur de dev lancé
 ```
+
+## Organisation
+
+- `src/conf.js` : tous les réglages (intervalles, défis, missions, voix).
+- `src/data` : kana, mots, astuces, trouvailles.
+- `src/core` : règles du jeu en fonctions pures, plus l'audio et la reconnaissance du dessin.
+- `src/ui` : les écrans.
+
+## Voix et polices
+
+Les voix sont pré-générées avec [VOICEVOX](https://voicevox.hiroshiba.jp/) et rangées dans `public/voices`.
+Après un ajout de mot ou de trouvaille, lancer le moteur VOICEVOX sur le port 50021 (`ffmpeg` requis), puis
+`npm run build:voices`, et changer le nom du cache dans `public/sw.js`.
+Les polices sont réduites aux caractères utiles par `npm run build:fonts` (`uv` requis).
+
+Crédits voix, à conserver dans l'app : VOICEVOX:四国めたん, VOICEVOX:九州そら, VOICEVOX:ずんだもん.
 
 Déployé sur Netlify : https://kana-pop-erwan.netlify.app

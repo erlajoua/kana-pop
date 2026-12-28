@@ -1,0 +1,245 @@
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  ARCADE_REVEAL_MS, AUTO_NEXT_ARCADE_MS, AUTO_NEXT_MS, AUTO_NEXT_WORD_MS, COMBO_PRAISE, PRAISE, TICK_MS
+} from '../conf.js';
+import { applyAnswer, introduce, touchDay } from '../core/progress.js';
+import { arcadeCard, cardSeconds, multiplier, pointsFor } from '../core/arcade.js';
+import { freeCards, requeue } from '../core/wave.js';
+import { answerScan, scanCard } from '../core/scan.js';
+import { progressMissions } from '../core/missions.js';
+import { units } from '../data/kana.js';
+import { markHints, mnemonicOf } from '../data/mnemonics.js';
+import { hush, say } from '../core/audio.js';
+import { effects } from '../core/effects.js';
+import { DrawChallenge } from './DrawChallenge.jsx';
+import { signFont } from './signs.js';
+
+const ASK = {
+  read: 'Quel son ?', find: 'Quel kana ?', listen: 'Qu’as-tu entendu ?',
+  wordRead: 'Comment ça se lit ?', meaning: 'Que veut dire ce mot ?', build: 'Écris ce mot'
+};
+
+const SpeakerIcon = ({ on }) => <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+  <path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor" />
+  {on ? <path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11" /> : <path d="M16 9.5l5 5M21 9.5l-5 5" />}
+</svg>;
+
+const firstState = session => ({
+  cards: session.cards || [], index: 0, scan: session.scan || null,
+  answered: 0, right: 0, combo: 0, best: 0, points: 0, wrong: 0,
+  learned: [], lit: [], missed: [], missions: []
+});
+
+export function Play({ store, commit, session, onEnd }) {
+  const { kind, game } = session;
+  const isArcade = kind === 'arcade';
+  const isScan = kind === 'scan';
+  const [run, setRun] = useState(() => {
+    const state = firstState(session);
+    if (isArcade) state.cards = [arcadeCard(game, store, null)];
+    if (isScan) state.cards = [scanCard(session.scan)];
+    return state;
+  });
+  const [status, setStatus] = useState('ask');
+  const [picked, setPicked] = useState(null);
+  const [built, setBuilt] = useState([]);
+  const [clock, setClock] = useState(game?.clock || cardSeconds(game || {}, 0));
+  const ended = useRef(false);
+  const card = run.cards[run.index];
+  const subject = card.kana || card.word;
+  const speak = useCallback(() => say(subject, store.voice), [subject, store.voice]);
+
+  const end = useCallback(state => {
+    if (ended.current) return;
+    ended.current = true;
+    hush();
+    onEnd(state);
+  }, [onEnd]);
+
+  useEffect(() => {
+    if (status !== 'ask') return;
+    if (card.kind === 'listen' || (store.sound && ['intro', 'draw', 'build'].includes(card.kind))) speak();
+  }, [run.index]);
+
+  function answer(choice, forced) {
+    if (status !== 'ask') return;
+    const ok = forced ?? choice === card.answer;
+    const combo = ok ? run.combo + 1 : 0;
+    const earned = ok && !isScan ? pointsFor(run.combo) : 0;
+    const now = Date.now();
+    let events = { learned: 0, lit: 0 };
+    let missions = [];
+    if (!isScan) {
+      commit(previous => {
+        const graded = applyAnswer(previous, card, ok, now, { gentle: isArcade });
+        events = graded.events;
+        const progressed = progressMissions({ ...graded.store, points: graded.store.points + earned }, { ...events, combo });
+        missions = progressed.done;
+        return touchDay(progressed.store, now);
+      });
+    }
+    if (store.effects) (ok ? effects.right(combo) : effects.wrong());
+    const praise = ok && COMBO_PRAISE.includes(combo) ? PRAISE.combo : null;
+    if (store.sound && card.kind !== 'listen') say([subject, praise], store.voice);
+    else if (praise && store.sound) say(praise, store.voice);
+
+    setPicked(choice);
+    setStatus(ok ? 'right' : 'wrong');
+    if (game?.clock) setClock(t => Math.max(0, t + (ok ? game.bonus : -game.malus)));
+    setRun(r => ({
+      ...r,
+      answered: r.answered + 1, right: r.right + (ok ? 1 : 0), wrong: r.wrong + (ok ? 0 : 1),
+      combo, best: Math.max(r.best, combo), points: r.points + earned,
+      learned: events.learned ? [...r.learned, card.kana] : r.learned,
+      lit: events.lit ? [...r.lit, card.word] : r.lit,
+      missed: ok || r.missed.some(m => m.id === subject.id) ? r.missed : [...r.missed, subject],
+      missions: [...r.missions, ...missions],
+      cards: ok || isArcade || isScan ? r.cards : requeue(r.cards, r.index, store)
+    }));
+  }
+
+  function next() {
+    if (ended.current) return;
+    if (card.kind === 'intro') commit(s => introduce(s, card.kana.id, Date.now()));
+    if (isArcade && ((game.lives && run.wrong >= game.lives) || (game.clock && clock <= 0))) { end(run); return; }
+    let state = run;
+    if (isArcade) state = { ...run, cards: [...run.cards, arcadeCard(game, store, subject.id)] };
+    if (isScan) {
+      const scan = answerScan(run.scan, status === 'right');
+      if (!scan.unitId) { end({ ...run, scan }); return; }
+      state = { ...run, scan, cards: [...run.cards, scanCard(scan)] };
+    }
+    if (run.index + 1 >= state.cards.length) {
+      if (kind !== 'free') { end(run); return; }
+      state = { ...run, cards: [...run.cards, ...freeCards(store, session.unitIds, units, session.mode)] };
+    }
+    setRun({ ...state, index: state.index + 1 });
+    setStatus('ask');
+    setPicked(null);
+    setBuilt([]);
+    if (game?.perCard) setClock(cardSeconds(game, state.answered));
+  }
+
+  useEffect(() => {
+    if (status === 'ask' || (status === 'wrong' && !isArcade && !isScan)) return undefined;
+    const reveal = card.word && !isArcade;
+    const delay = status === 'wrong' ? ARCADE_REVEAL_MS
+      : isArcade || isScan ? AUTO_NEXT_ARCADE_MS : reveal ? AUTO_NEXT_WORD_MS : AUTO_NEXT_MS;
+    const timer = setTimeout(next, delay);
+    return () => clearTimeout(timer);
+  }, [status, run.index]);
+
+  const timed = Boolean(game?.clock || game?.perCard);
+  useEffect(() => {
+    if (!timed || status !== 'ask') return undefined;
+    let last = performance.now();
+    const timer = setInterval(() => {
+      const now = performance.now();
+      const spent = (now - last) / 1000;
+      last = now;
+      setClock(t => Math.max(0, t - spent));
+    }, TICK_MS);
+    return () => clearInterval(timer);
+  }, [timed, status, run.index]);
+  useEffect(() => {
+    if (!timed || clock > 0 || status !== 'ask') return;
+    if (game.clock) end(run);
+    else answer(null, false);
+  }, [clock, status]);
+
+  function place(char, slot) {
+    if (status !== 'ask') return;
+    const chosen = [...built, { char, slot }];
+    setBuilt(chosen);
+    if (chosen.length === card.word.tokens.length) {
+      const text = chosen.map(c => c.char).join('');
+      answer(text, text === card.answer);
+    }
+  }
+
+  useEffect(() => {
+    const onKey = event => {
+      if (event.repeat) return;
+      if (event.key === 'Enter' && (card.kind === 'intro' || status === 'wrong')) { event.preventDefault(); next(); }
+      const choice = card.choices[Number(event.key) - 1];
+      if (choice && card.kind !== 'build') answer(choice);
+      if (choice && card.kind === 'build' && !built.some(b => b.slot === Number(event.key) - 1)) place(choice, Number(event.key) - 1);
+      if (event.key === 'Backspace' && card.kind === 'build' && status === 'ask') setBuilt(b => b.slice(0, -1));
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  });
+
+  const answeredWell = status === 'right';
+  const face = card.kind === 'find' ? card.kana.romaji : subject.char;
+  const marks = useMemo(() => [...new Set((card.word?.tokens || []).map(t => t.mark).filter(Boolean))], [card]);
+  const size = [...face].length;
+  const faceSize = card.kind === 'find' ? 'latin' : size > 6 ? 'xs' : size > 4 ? 'sm' : size > 2 ? 'md' : size > 1 ? 'lg' : 'xl';
+  const panelFont = game?.signFont ? { fontFamily: `'${signFont(`${card.id}${run.index}`)}'` } : undefined;
+  const secret = card.kind === 'listen' && status === 'ask';
+  const mult = multiplier(run.combo);
+
+  return <section className={`play play-${kind} is-${status}`} data-kind={card.kind} data-answer-id={card.id}>
+    <div className="play-top">
+      <button className="round-btn" onClick={() => end(run)} aria-label="Arrêter">✕</button>
+      {timed
+        ? <div className="fuse" role="timer" aria-label={`${Math.ceil(clock)} secondes`}><i style={{ width: `${Math.min(100, clock / (game.clock || cardSeconds(game, run.answered)) * 100)}%` }} /></div>
+        : isScan || kind === 'free' || isArcade
+          ? <div className="count">{run.index + 1}</div>
+          : <div className="lamps" aria-label={`Carte ${run.index + 1} sur ${run.cards.length}`}>{run.cards.map((_, i) => <i key={i} className={i < run.index || (i === run.index && answeredWell) ? 'on' : i === run.index ? 'here' : ''} />)}</div>}
+      {game?.lives ? <div className="lives" aria-label={`${game.lives - run.wrong} erreurs permises`}>{Array.from({ length: game.lives }, (_, i) => <i key={i} className={i < game.lives - run.wrong ? 'on' : ''} />)}</div> : null}
+      <button className="round-btn" onClick={() => commit(s => ({ ...s, sound: !s.sound }))} aria-pressed={store.sound}
+        aria-label={store.sound ? 'Couper la voix' : 'Activer la voix'}><SpeakerIcon on={store.sound} /></button>
+    </div>
+
+    {!isScan && <div className="score" aria-live="off">
+      <b>{run.points} W</b>
+      {run.combo >= 3 && <span key={run.combo} className={`combo x${mult}`}>{run.combo} d’affilée{mult > 1 ? `, ×${mult}` : ''}</span>}
+    </div>}
+    {isScan && <p className="scan-note">Réponds vite. Si tu hésites, passe.</p>}
+
+    {card.kind === 'intro' && <div className="intro">
+      <p className="ask">Nouveau kana</p>
+      <button className="lightbox on" onClick={speak}><span className="face xl" lang="ja">{card.kana.char}</span></button>
+      <p className="intro-sound">{card.kana.romaji}</p>
+      <p className="intro-tip">{mnemonicOf(card.kana)}</p>
+      <button className="primary wide" onClick={next}>C’est vu</button>
+    </div>}
+
+    {card.kind === 'draw' && <DrawChallenge key={run.index} kana={card.kana} answered={status !== 'ask'}
+      allowEither={store.script === 'both'} onListen={speak} onGrade={ok => answer(null, ok)} />}
+
+    {!['intro', 'draw'].includes(card.kind) && <>
+      <p className="ask">{ASK[card.kind]}</p>
+      {card.kind === 'build'
+        ? <div className="build">
+          <button className={`build-meaning ${status}`} onClick={speak}>{card.word.fr}</button>
+          <div className="slots">{card.word.tokens.map((t, i) => <button key={i} className={built[i] ? 'full' : ''} lang="ja"
+            onClick={() => status === 'ask' && setBuilt(b => b.slice(0, i))} aria-label={built[i] ? `Retirer ${built[i].char}` : 'Case vide'}>{status === 'wrong' ? t.char : built[i]?.char}</button>)}</div>
+        </div>
+        : <button className={`lightbox ${answeredWell ? 'on' : ''} ${status === 'wrong' ? 'off' : ''}`} onClick={speak} aria-label="Écouter">
+          <span className={`face ${secret ? 'latin' : faceSize}`} style={panelFont} lang={card.kind === 'find' ? undefined : 'ja'}>{secret ? '？' : face}</span>
+        </button>}
+      <div className={`choices of-${card.kind}`}>
+        {card.choices.map((c, i) => {
+          const used = card.kind === 'build' && built.some(b => b.slot === i);
+          const verdict = status === 'ask' || card.kind === 'build' ? '' : c === card.answer ? 'right' : c === picked ? 'wrong' : 'faded';
+          return <button key={`${run.index}-${i}`} className={verdict} disabled={used || status !== 'ask'} lang={['find', 'listen', 'build'].includes(card.kind) ? 'ja' : undefined}
+            onClick={() => (card.kind === 'build' ? place(c, i) : answer(c))}>{c}</button>;
+        })}
+      </div>
+      {isScan && status === 'ask' && <button className="plain wide" onClick={() => answer(null, false)}>Je ne sais pas</button>}
+    </>}
+
+    <div className={`verdict ${status}`} role="status">
+      {status !== 'ask' && !isScan && <>
+        <p>{card.word
+          ? <><b lang="ja">{card.word.char}</b> {card.word.romaji}{card.kind !== 'wordRead' || !isArcade ? <> : {card.word.fr}</> : null}</>
+          : <><b lang="ja">{card.kana.char}</b> {card.kana.romaji}</>}</p>
+        {status === 'wrong' && !isArcade && card.kana && <small>{mnemonicOf(card.kana)}</small>}
+        {!isArcade && marks.map(m => <small key={m}>{markHints[m]}</small>)}
+        {status === 'wrong' && !isArcade && <button className="primary" onClick={next}>Continuer</button>}
+      </>}
+    </div>
+  </section>;
+}

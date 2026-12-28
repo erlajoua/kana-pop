@@ -1,195 +1,191 @@
+import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
-import { kana } from '../src/kana.js';
-import { words } from '../src/words.js';
+import { ARCADE, STORE_KEY, LEGACY_STORE_KEY } from '../src/conf.js';
+import { kana, kanaById } from '../src/data/kana.js';
+import { wordById, words } from '../src/data/words.js';
 
+const URL_APP = process.env.APP_URL || 'http://127.0.0.1:5173/';
 const browser = await chromium.launch({
   headless: true,
-  executablePath: process.env.CHROME_PATH || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
+  executablePath: process.env.CHROME_PATH || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+  args: ['--autoplay-policy=no-user-gesture-required']
 });
 const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
 const errors = [];
 page.on('pageerror', error => errors.push(error.stack || error.message));
-page.on('console', message => {
-  if (message.type() === 'error') errors.push(message.text());
+page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
+await page.addInitScript(() => {
+  window.played = 0;
+  window.robot = 0;
+  const play = HTMLMediaElement.prototype.play;
+  HTMLMediaElement.prototype.play = function track() {
+    return play.call(this).then(value => { window.played += 1; return value; });
+  };
+  window.speechSynthesis.speak = () => { window.robot += 1; };
 });
 
-// Lit la carte affichée : sens de la question, choix proposés et bonne réponse.
-async function readCard() {
-  const prompt = await page.locator('.prompt').innerText();
-  const face = await page.locator('.kana-card span').innerText();
+const boot = async (legacy, store) => {
+  await page.goto(URL_APP);
+  await page.evaluate(([oldKey, newKey, before, after]) => {
+    localStorage.clear();
+    if (before) localStorage.setItem(oldKey, JSON.stringify(before));
+    if (after) localStorage.setItem(newKey, JSON.stringify(after));
+  }, [LEGACY_STORE_KEY, STORE_KEY, legacy, store]);
+  await page.reload({ waitUntil: 'networkidle' });
+};
+const readStore = () => page.evaluate(key => JSON.parse(localStorage.getItem(key)), STORE_KEY);
+const play = page.locator('.play');
+const tab = name => page.locator('nav button').filter({ hasText: name }).click();
+const button = name => page.getByRole('button', { name });
+
+async function current() {
+  const [kind, id, count] = await play.evaluate(el => [el.dataset.kind, el.dataset.answerId, el.className]);
+  const word = wordById.get(id);
+  const answer = { read: () => kanaById.get(id).romaji, wordRead: () => word.romaji, meaning: () => word.fr, build: () => word.char }[kind]?.() ?? kanaById.get(id)?.char;
+  return { kind, id, word, answer, count };
+}
+async function respond({ right = true } = {}) {
+  const card = await current();
+  if (card.kind === 'intro') { await button('C’est vu').click(); return card; }
+  if (card.kind === 'build') {
+    const tiles = card.word.tokens.map(t => t.char);
+    if (right) for (const char of tiles) await page.locator('.choices button:not(:disabled)').getByText(char, { exact: true }).first().click();
+    else for (let i = 0; i < tiles.length; i++) {
+      const wanted = i === 0 ? await page.locator('.choices button').evaluateAll((all, first) => all.findIndex(b => b.textContent !== first), tiles[0]) : 0;
+      await page.locator('.choices button:not(:disabled)').nth(i === 0 ? wanted : 0).click();
+    }
+    return card;
+  }
   const choices = await page.locator('.choices button').allTextContents();
-  const reverse = /Quel kana/.test(prompt);
-  const word = words.find(w => w.char === face);
-  const answer = word
-    ? /Que veut dire/.test(prompt) ? word.fr : word.romaji
-    : reverse ? choices.find(c => kana.find(k => k.char === c)?.romaji === face)
-      : kana.find(k => k.char === face)?.romaji;
-  return { prompt, face, choices, reverse, word, answer, shownKana: reverse ? choices : [face] };
-}
-const clickChoice = (choices, text) => page.locator('.choices button').nth(choices.indexOf(text)).click();
-// La face de la carte (kana, combinaison ou mot) doit tenir dans les 230px.
-async function checkCardFits(label) {
-  const over = await page.evaluate(() => {
-    const card = document.querySelector('.kana-card').getBoundingClientRect();
-    const span = document.querySelector('.kana-card span').getBoundingClientRect();
-    const small = document.querySelector('.kana-card small').getBoundingClientRect();
-    return Math.round(Math.max(
-      span.bottom - card.bottom, card.top - span.top,
-      span.right - card.right, card.left - span.left,
-      small.bottom - card.bottom
-    ));
-  });
-  if (over > 0) errors.push(`${label} : la face déborde de la carte de ${over}px`);
-}
-async function answerCard({ right = true } = {}) {
-  const card = await readCard();
-  const target = right ? card.answer : card.choices.find(c => c !== card.answer);
-  await clickChoice(card.choices, target);
+  const index = right ? choices.indexOf(card.answer) : choices.findIndex(c => c !== card.answer);
+  assert.ok(index >= 0, `${card.kind} ${card.id} : réponse introuvable dans ${choices}`);
+  await page.locator('.choices button').nth(index).click();
   return card;
 }
-
-await page.goto(process.env.APP_URL || 'http://127.0.0.1:5173/', { waitUntil: 'networkidle' });
-await page.evaluate(() => {
-  const saved = JSON.parse(localStorage.getItem('kana-pop-v1') || '{}');
-  localStorage.setItem('kana-pop-v1', JSON.stringify({ ...saved, sound: false }));
-});
-await page.reload({ waitUntil: 'networkidle' });
-await page.getByRole('button', { name: /Hiragana/i }).click();
-await page.getByRole('button', { name: /Spammer la sélection/i }).click();
-await page.locator('.kana-card').waitFor();
-
-const first = await readCard();
-if (!first.shownKana.every(c => kana.find(k => k.char === c)?.script === 'hiragana')) {
-  errors.push(`Le parcours Hiragana a affiché ${first.shownKana.join(', ')}`);
-}
-const allowedVowels = new Set(first.reverse ? ['あ', 'い', 'う', 'え', 'お'] : ['a', 'i', 'u', 'e', 'o']);
-if (!first.choices.every(choice => allowedVowels.has(choice))) {
-  errors.push(`Le module Voyelles contient des choix hors module : ${first.choices.join(', ')}`);
-}
-if (new Set(first.choices).size !== 4) {
-  errors.push(`Les quatre choix Voyelles doivent être distincts : ${first.choices.join(', ')}`);
+const waitNext = () => page.waitForFunction(() => !document.querySelector('.play') || document.querySelector('.play.is-ask'), null, { timeout: 4000 });
+async function finishWave() {
+  const kinds = new Set();
+  for (let i = 0; i < 80 && await play.count(); i++) {
+    kinds.add((await respond()).kind);
+    await waitNext();
+  }
+  return kinds;
 }
 
-await clickChoice(first.choices, first.answer);
-await page.getByText('Ça repart…').waitFor();
-await page.getByText('∞ 2', { exact: true }).waitFor({ timeout: 2000 });
-await page.locator('.kana-card').waitFor();
-await answerCard({ right: false });
+await boot(null, null);
+await button('Je pars de zéro').click();
+await button(/Allumer la première enseigne/).click();
+const firstKinds = await finishWave();
+assert.ok(['intro', 'read', 'find', 'wordRead', 'meaning'].every(k => firstKinds.has(k)), `Première session incomplète : ${[...firstKinds]}`);
+await page.locator('.result').waitFor();
+let store = await readStore();
+assert.ok(Object.keys(store.words).length > 0, 'La première session allume au moins une enseigne');
+assert.ok(store.points > 0 && store.days === 1);
+await button('Session suivante').click();
+await play.waitFor();
+assert.ok(await page.evaluate(() => window.played) > 5, 'Les voix enregistrées sont bien jouées');
+assert.equal(await page.evaluate(() => window.robot), 0, 'La voix robotique du navigateur n’est plus utilisée');
+
+const known = kana.filter(k => k.script === 'hiragana' && k.order < 46).map(k => k.id);
+const flags = value => Object.fromEntries(known.map(id => [id, value]));
+await boot({ xp: 300, streak: 4, script: 'hiragana', sound: false, seen: flags(2), mastered: flags(true) }, null);
+await page.getByText('Te revoilà.').waitFor();
+await button('Faire le test éclair').click();
+for (let i = 0; i < 80 && await play.count(); i++) {
+  const { id } = await current();
+  if (kanaById.get(id).order < 25) await respond();
+  else await button('Je ne sais pas').click();
+  await waitNext();
+}
+await page.locator('.station').waitFor();
+assert.match(await page.locator('.station-kana').innerText(), /は/, 'Le test éclair replace à la première station oubliée');
+assert.equal((await readStore()).points, 300, 'Les points de l’ancienne version sont conservés');
+
+await button(/^Continuer/).click();
+while ((await current()).kind === 'intro') await respond();
+await respond({ right: false });
+await page.locator('.verdict.wrong').waitFor();
 await page.keyboard.press('Enter');
-await page.getByText('∞ 3', { exact: true }).waitFor({ timeout: 2000 });
+await page.locator('.play.is-ask').waitFor();
+await button('Arrêter').click();
+await page.locator('.station').waitFor();
 
-// Les deux sens de question doivent apparaître sur une série un peu longue.
-const seenDirections = new Set();
-for (let i = 3; i < 16; i++) {
-  await page.locator('.kana-card').waitFor();
-  await checkCardFits('quiz');
-  const card = await answerCard();
-  seenDirections.add(card.reverse ? 'kana' : 'romaji');
-  await page.getByText(`∞ ${i + 1}`, { exact: true }).waitFor({ timeout: 2000 });
-}
-if (seenDirections.size !== 2) {
-  errors.push(`Les questions restent dans un seul sens : ${[...seenDirections].join(', ')}`);
-}
-
-await page.getByRole('button', { name: '×' }).click();
-await page.getByRole('button', { name: /Retour au parcours/i }).click();
-await page.locator('.stage').filter({ hasText: 'K & S' }).click();
-await page.getByRole('button', { name: /Réviser 2 modules/i }).click();
-await page.locator('.kana-card').waitFor();
-await page.getByRole('button', { name: '×' }).click();
-await page.getByRole('button', { name: /Retour au parcours/i }).click();
-await page.getByRole('button', { name: /Katakana/i }).click();
-await page.getByRole('button', { name: /Réviser 2 modules/i }).click();
-await page.locator('.kana-card').waitFor();
-const katakanaCard = await readCard();
-if (!katakanaCard.shownKana.every(c => kana.find(k => k.char === c)?.script === 'katakana')) {
-  errors.push(`Le parcours Katakana a affiché ${katakanaCard.shownKana.join(', ')}`);
-}
-await page.getByRole('button', { name: '×' }).click();
-await page.getByRole('button', { name: /Retour au parcours/i }).click();
-
-// Module Mots : uniquement des mots lisibles avec les modules cochés.
-await page.getByRole('button', { name: /Hiragana/i }).click();
-await page.locator('.mode-picker button').filter({ hasText: 'Mots' }).click();
-await page.locator('.mode-hint').waitFor();
-await page.getByRole('button', { name: /Réviser 2 modules/i }).click();
-await page.locator('.kana-card.word').waitFor();
-const allowedSounds = new Set(['a', 'i', 'u', 'e', 'o', 'ka', 'ki', 'ku', 'ke', 'ko', 'sa', 'shi', 'su', 'se', 'so']);
-for (let i = 0; i < 8; i++) {
-  await page.locator('.kana-card').waitFor();
-  const first = await readCard();
-  await checkCardFits(`mot ${first.face}`);
-  if (!first.word) { errors.push(`Mot inconnu affiché : ${first.face}`); break; }
-  if (!first.word.sounds.every(s => allowedSounds.has(s))) {
-    errors.push(`${first.word.char} utilise des kana hors des modules choisis`);
-  }
-  // Étape 1 : toujours la lecture japonaise.
-  if (!/Comment se lit/.test(first.prompt)) {
-    errors.push(`Étape 1 de ${first.word.char} : « ${first.prompt} » au lieu de la lecture`);
-  }
-  await clickChoice(first.choices, first.answer);
-  await page.getByText('Ça repart…').waitFor();
-
-  // Comparaison exacte : « kaki » est un morceau de « kaki (fruit) », une
-  // recherche de sous-chaîne accuserait à tort le rappel de fuiter la réponse.
-  const recap = await page.locator('.feedback span').first().innerText();
-  const expectedRecap = `${first.word.char} • ${first.word.romaji}`;
-  if (recap.trim() !== expectedRecap) {
-    errors.push(`Étape 1 (${first.word.char}) : rappel « ${recap} », attendu « ${expectedRecap} »`);
-  }
-
-  // Étape 2 : toujours le sens français, sur le même mot.
-  await page.waitForFunction(
-    previous => document.querySelector('.prompt')?.textContent !== previous,
-    first.prompt, { timeout: 3000 }
-  );
-  const second = await readCard();
-  await checkCardFits(`mot ${second.face}`);
-  if (!/Que veut dire/.test(second.prompt)) {
-    errors.push(`Étape 2 de ${first.word.char} : « ${second.prompt} » au lieu du sens`);
-  }
-  if (second.word?.char !== first.word.char) {
-    errors.push(`L'étape 2 porte sur ${second.word?.char} au lieu de ${first.word.char}`);
-  }
-  await clickChoice(second.choices, second.answer);
-  await page.getByText('Ça repart…').waitFor();
-  const full = await page.locator('.feedback span').first().innerText();
-  if (!full.includes(first.word.fr) || !full.includes(first.word.romaji) || !full.includes(first.word.char)) {
-    errors.push(`Le bilan final du mot ${first.word.char} est incomplet : ${full}`);
-  }
-  await page.getByText(`∞ ${i + 2}`, { exact: true }).waitFor({ timeout: 3000 });
+for (const game of ARCADE) {
+  await tab('Défis');
+  await page.locator('.cabinet').filter({ hasText: game.name }).click();
+  await play.waitFor();
+  for (let i = 0; i < 4; i++) { await respond(); await waitNext(); }
+  if (game.lives) {
+    for (let i = 0; i < game.lives; i++) { await respond({ right: false }); await page.waitForTimeout(1300); }
+  } else await button('Arrêter').click();
+  await page.getByText('Record battu').waitFor();
+  assert.ok((await readStore()).records[game.id] >= 40, `${game.name} : record non enregistré`);
+  await button('Retour à la rue').click();
 }
 
-console.log('✓ parcours séparés, questions dans les deux sens, module Mots et mode dessin canvas');
-
-await page.getByRole('button', { name: '×' }).click();
-await page.getByRole('button', { name: /Retour au parcours/i }).click();
-await page.getByRole('button', { name: /Mixte/i }).click();
-await page.getByRole('button', { name: /Écrire/i }).click();
-await page.getByRole('button', { name: /Spammer la sélection/i }).click();
-await page.locator('canvas').waitFor();
-await page.getByText(/Hiragana ou katakana/i).waitFor();
-const drawRomaji = await page.locator('.draw-prompt button b').innerText();
-const katakanaToDraw = kana.find(k => k.script === 'katakana' && k.romaji === drawRomaji).char;
+await tab('Ligne');
+await page.locator('.line button').first().click();
+for (const [mode, kind] of [['Reconnaître', /read|find/], ['Mots', /wordRead/], ['Écrire', /draw/]]) {
+  await button(mode).click();
+  await button(/S’entraîner sur 1 station/).click();
+  assert.match((await current()).kind, kind);
+  if (mode === 'Reconnaître') for (let i = 0; i < 14; i++) { await respond(); await waitNext(); }
+  if (mode !== 'Écrire') {
+    await button('Arrêter').click();
+    if (await page.locator('.result').count()) await button('Retour à la rue').click();
+    await tab('Ligne');
+    if (!await page.locator('.tray').count()) await page.locator('.line button').first().click();
+  }
+}
+const toDraw = kanaById.get((await current()).id);
 await page.locator('canvas').evaluate((canvas, char) => {
   const ctx = canvas.getContext('2d');
-  const ratio = window.devicePixelRatio || 1;
-  const width = canvas.width / ratio;
-  const height = canvas.height / ratio;
-  ctx.fillStyle = '#202137';
+  const { width, height } = canvas.getBoundingClientRect();
+  ctx.fillStyle = '#16213a';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.font = "900 220px 'Noto Sans JP', 'Hiragino Sans', sans-serif";
+  ctx.font = "900 220px 'Noto Sans JP', sans-serif";
   ctx.fillText(char, width / 2, height / 2);
-}, katakanaToDraw);
-await page.getByRole('button', { name: /Vérifier mon dessin/i }).click();
-await page.getByText(new RegExp(`Détecté : ${katakanaToDraw} en katakana`)).waitFor();
-const summary = await page.locator('.writing-summary').innerText();
-if (!summary.toLowerCase().includes('hiragana') || !summary.toLowerCase().includes('katakana')) {
-  errors.push('Le bilan dessin Mixte ne montre pas les deux écritures');
+}, toDraw.char);
+await button('Vérifier').click();
+await page.locator('.play.is-right').waitFor();
+await waitNext();
+await button('Je ne sais plus').click();
+await page.locator('.play.is-wrong').waitFor();
+await button('Arrêter').click();
+
+const { missions, missionsDone, ...rest } = await readStore();
+assert.equal(missions.length, 3);
+await boot(null, { ...rest, missions, missionsDone, script: 'both', target: null,
+  skills: Object.fromEntries(kana.map(k => [k.id, { s: 2, due: 0 }])),
+  words: Object.fromEntries(words.map(w => [w.id, { s: 1, due: 0 }])) });
+for (const width of [320, 390, 1280]) {
+  await page.setViewportSize({ width, height: 800 });
+  for (const name of ['Rue', 'Défis', 'Ligne', 'Carnet']) {
+    await tab(name);
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    if (overflow > 0) errors.push(`${name} déborde de ${overflow}px en ${width}px`);
+  }
+  await tab('Rue');
+  const cut = await page.locator('.street .sign').evaluateAll(all => all.filter(s => {
+    const [a, b] = [s.getBoundingClientRect(), s.firstChild.getBoundingClientRect()];
+    return b.width > a.width + 1 || b.height > a.height + 1;
+  }).map(s => s.textContent));
+  if (cut.length) errors.push(`Enseignes coupées en ${width}px : ${cut.join(' ')}`);
 }
-await page.getByText(/Tu as dessiné en katakana/i).waitFor();
-await page.getByText('Ça repart…').waitFor();
-if (errors.length) console.log('errors=', errors);
+await page.setViewportSize({ width: 320, height: 640 });
+await button(/^Continuer/).click();
+const faces = await page.evaluate(list => {
+  const box = document.querySelector('.play').appendChild(document.createElement('div'));
+  box.className = 'lightbox';
+  return list.filter(([char, size]) => {
+    box.innerHTML = `<span class="face ${size}"></span>`;
+    box.firstChild.textContent = char;
+    return box.firstChild.getBoundingClientRect().width > box.clientWidth;
+  }).map(([char]) => char);
+}, words.map(w => { const n = [...w.char].length; return [w.char, n > 6 ? 'xs' : n > 4 ? 'sm' : n > 2 ? 'md' : 'lg']; }));
+if (faces.length) errors.push(`Mots trop larges pour le panneau : ${faces.join(' ')}`);
+
 await browser.close();
-if (errors.length) process.exitCode = 1;
+if (errors.length) { console.log('erreurs :', errors); process.exit(1); }
+console.log('✓ première session, reprise après pause, cinq défis, entraînement libre, dessin, voix et mise en page');
