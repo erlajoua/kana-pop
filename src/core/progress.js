@@ -76,6 +76,7 @@ export function neighbours(unit) {
 
 export function applyAnswer(store, card, ok, now, options) {
   const events = { correct: ok ? 1 : 0, learned: 0, lit: 0, read: 0 };
+  if (card.kind === 'family') return { store, events };
   if (card.word) {
     if (card.kind === 'wordRead') return { store, events: { ...events, read: ok ? 1 : 0 } };
     const before = store.words[card.word.id];

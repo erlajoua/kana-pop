@@ -1,6 +1,6 @@
-import { POINTS } from '../conf.js';
+import { FAMILIES, POINTS, TWIN_SHAPES } from '../conf.js';
 import { currentUnit, levelOf, readableWords, seenKana } from './progress.js';
-import { units } from '../data/kana.js';
+import { kanaById, units } from '../data/kana.js';
 import { kanaCard, wordCard } from './cards.js';
 import { pick } from './random.js';
 
@@ -21,6 +21,11 @@ export function arcadeCard(game, store, previousId, rng = Math.random) {
     return wordCard('build', pick(others.length ? others : list, rng), list, rng);
   }
   const pool = arcadePool(store);
+  if (kind === 'family') {
+    const twins = pool.flatMap(k => [k, kanaById.get(`${k.script === 'hiragana' ? 'k' : 'h'}-${k.pair}`)]);
+    const target = pick(twins.filter(k => k.id !== previousId && !TWIN_SHAPES.test(k.char)), rng);
+    return { id: target.id, kind, kana: target, answer: target.script, choices: Object.keys(FAMILIES) };
+  }
   const others = pool.filter(k => k.id !== previousId && (kind !== 'listen' || k.romaji !== 'wo'));
   const [a, b] = [pick(others, rng), pick(others, rng)];
   return kanaCard(kind, levelOf(store, a.id) <= levelOf(store, b.id) ? a : b, pool, rng);

@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ARCADE_REVEAL_MS, AUTO_NEXT_ARCADE_MS, AUTO_NEXT_MS, AUTO_NEXT_WORD_MS, TICK_MS
+  FAMILIES, ARCADE_REVEAL_MS, AUTO_NEXT_ARCADE_MS, AUTO_NEXT_MS, AUTO_NEXT_WORD_MS, TICK_MS
 } from '../conf.js';
 import { applyAnswer, introduce, touchDay } from '../core/progress.js';
 import { arcadeCard, cardSeconds, multiplier, pointsFor } from '../core/arcade.js';
@@ -9,14 +9,16 @@ import { answerScan, scanCard } from '../core/scan.js';
 import { progressMissions } from '../core/missions.js';
 import { units } from '../data/kana.js';
 import { markHints, mnemonicOf } from '../data/mnemonics.js';
-import { hush, say } from '../core/audio.js';
+import { hush, prepare, say, spell } from '../core/audio.js';
 import { effects } from '../core/effects.js';
 import { DrawChallenge } from './DrawChallenge.jsx';
+import { Family } from './Family.jsx';
 import { signFont } from './signs.js';
 
 const ASK = {
   read: 'Quel son ?', find: 'Quel kana ?', listen: 'Qu’as-tu entendu ?',
-  wordRead: 'Comment ça se lit ?', meaning: 'Que veut dire ce mot ?', build: 'Écris ce mot'
+  wordRead: 'Comment ça se lit ?', meaning: 'Que veut dire ce mot ?', build: 'Écris ce mot',
+  family: 'Quelle famille ?'
 };
 
 const SpeakerIcon = ({ on }) => <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -56,8 +58,14 @@ export function Play({ store, commit, session, onEnd }) {
     onEnd(state);
   }, [onEnd]);
 
+  const upcoming = run.cards[run.index + 1];
+  useEffect(() => {
+    if (run.index === 0) prepare(subject, store.voice);
+    if (upcoming) prepare(upcoming.kana || upcoming.word, store.voice);
+  }, [run.index, Boolean(upcoming), store.voice]);
   useEffect(() => {
     if (status !== 'ask') return;
+    if (isArcade || isScan) prepare(subject, store.voice);
     if (card.kind === 'listen' || (store.sound && ['intro', 'draw', 'build'].includes(card.kind))) speak();
   }, [run.index]);
 
@@ -145,9 +153,12 @@ export function Play({ store, commit, session, onEnd }) {
     else answer(null, false);
   }, [clock, status]);
 
+  const tray = useRef([]);
+  tray.current = built;
   function place(char, slot) {
-    if (status !== 'ask') return;
-    const chosen = [...built, { char, slot }];
+    if (status !== 'ask' || tray.current.some(b => b.slot === slot) || tray.current.length >= card.word.tokens.length) return;
+    const chosen = [...tray.current, { char, slot }];
+    tray.current = chosen;
     setBuilt(chosen);
     if (chosen.length === card.word.tokens.length) {
       const text = chosen.map(c => c.char).join('');
@@ -171,6 +182,7 @@ export function Play({ store, commit, session, onEnd }) {
   const answeredWell = status === 'right';
   const face = card.kind === 'find' ? card.kana.romaji : subject.char;
   const marks = useMemo(() => [...new Set((card.word?.tokens || []).map(t => t.mark).filter(Boolean))], [card]);
+  const script = subject.script;
   const size = [...face].length;
   const faceSize = card.kind === 'find' ? 'latin' : size > 6 ? 'xs' : size > 4 ? 'sm' : size > 2 ? 'md' : size > 1 ? 'lg' : 'xl';
   const panelFont = game?.signFont ? { fontFamily: `'${signFont(`${card.id}${run.index}`)}'` } : undefined;
@@ -198,9 +210,10 @@ export function Play({ store, commit, session, onEnd }) {
 
     {card.kind === 'intro' && <div className="intro">
       <p className="ask">Nouveau kana</p>
-      <button className="lightbox on" onClick={speak}><span className="face xl" lang="ja">{card.kana.char}</span></button>
+      <button className={`lightbox on of-${script}`} onClick={speak}><span className="face xl" lang="ja">{card.kana.char}</span><Family script={script} /></button>
       <p className="intro-sound">{card.kana.romaji}</p>
       <p className="intro-tip">{mnemonicOf(card.kana)}</p>
+      <p className={`twin of-${script === 'hiragana' ? 'katakana' : 'hiragana'}`}>Même son en {script === 'hiragana' ? 'katakana' : 'hiragana'} : <b lang="ja">{card.kana.pair}</b></p>
       <button className="primary wide" onClick={next}>C’est vu</button>
     </div>}
 
@@ -212,18 +225,25 @@ export function Play({ store, commit, session, onEnd }) {
       {card.kind === 'build'
         ? <div className="build">
           <button className={`build-meaning ${status}`} onClick={speak}>{card.word.fr}</button>
-          <div className="slots">{card.word.tokens.map((t, i) => <button key={i} className={built[i] ? 'full' : ''} lang="ja"
-            onClick={() => status === 'ask' && setBuilt(b => b.slice(0, i))} aria-label={built[i] ? `Retirer ${built[i].char}` : 'Case vide'}>{status === 'wrong' ? t.char : built[i]?.char}</button>)}</div>
+          {status === 'wrong' && <p className="slots-title">Ta réponse</p>}
+          <div className="slots yours">{card.word.tokens.map((t, i) => <button key={i} className={`${built[i] ? 'full' : ''} ${status === 'wrong' ? built[i]?.char === t.char ? 'fit' : 'miss' : ''} of-${script}`} lang="ja"
+            onClick={() => status === 'ask' && setBuilt(b => b.slice(0, i))} aria-label={built[i] ? `Retirer ${built[i].char}` : 'Case vide'}>{built[i]?.char}</button>)}</div>
+          {status === 'wrong' && <>
+            <p className="slots-title">Il fallait</p>
+            <div className="slots expected" lang="ja">{card.word.tokens.map((t, i) => <span key={i} className={`of-${script}`}>{t.char}</span>)}</div>
+          </>}
         </div>
-        : <button className={`lightbox ${answeredWell ? 'on' : ''} ${status === 'wrong' ? 'off' : ''}`} onClick={speak} aria-label="Écouter">
+        : <button className={`lightbox ${answeredWell ? 'on' : ''} ${status === 'wrong' ? 'off' : ''} ${card.kind === 'family' && status === 'ask' ? '' : `of-${script}`}`} onClick={() => card.kind !== 'family' && speak()} aria-label="Écouter">
           <span className={`face ${secret ? 'latin' : faceSize}`} style={panelFont} lang={card.kind === 'find' ? undefined : 'ja'}>{secret ? '？' : face}</span>
+          {(card.kind !== 'family' || status !== 'ask') && <Family script={script} />}
         </button>}
       <div className={`choices of-${card.kind}`}>
         {card.choices.map((c, i) => {
           const used = card.kind === 'build' && built.some(b => b.slot === i);
           const verdict = status === 'ask' || card.kind === 'build' ? '' : c === card.answer ? 'right' : c === picked ? 'wrong' : 'faded';
-          return <button key={`${run.index}-${i}`} className={verdict} disabled={used || status !== 'ask'} lang={['find', 'listen', 'build'].includes(card.kind) ? 'ja' : undefined}
-            onClick={() => (card.kind === 'build' ? place(c, i) : answer(c))}>{c}</button>;
+          const tile = ['find', 'listen', 'build'].includes(card.kind) ? script : card.kind === 'family' ? c : '';
+          return <button key={`${run.index}-${i}`} className={`${verdict} ${tile ? `tile of-${tile}` : ''}`} disabled={used || status !== 'ask'} lang={['find', 'listen', 'build'].includes(card.kind) ? 'ja' : undefined}
+            onClick={() => (card.kind === 'build' ? place(c, i) : answer(c))}>{FAMILIES[c] || c}</button>;
         })}
       </div>
       {isScan && status === 'ask' && <button className="plain wide" onClick={() => answer(null, false)}>Je ne sais pas</button>}
@@ -236,6 +256,7 @@ export function Play({ store, commit, session, onEnd }) {
           : <><b lang="ja">{card.kana.char}</b> {card.kana.romaji}</>}</p>
         {status === 'wrong' && !isArcade && card.kana && <small>{mnemonicOf(card.kana)}</small>}
         {!isArcade && marks.map(m => <small key={m}>{markHints[m]}</small>)}
+        {status === 'wrong' && !isArcade && card.word && <button className="link" onClick={() => spell(card.word, store.voice)}>Écouter syllabe par syllabe</button>}
         {status === 'wrong' && !isArcade && <button className="primary" onClick={next}>Continuer</button>}
       </>}
     </div>

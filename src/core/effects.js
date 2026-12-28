@@ -1,17 +1,10 @@
+import { audioContext } from './audioContext.js';
+
 const HIRAJOSHI = [0, 2, 3, 7, 8];
 const ROOT = 392;
-let context = null;
-
-const ready = () => {
-  const Ctor = window.AudioContext || window.webkitAudioContext;
-  if (!Ctor) return null;
-  context ||= new Ctor();
-  if (context.state === 'suspended') context.resume();
-  return context;
-};
 
 function tone({ frequency, at = 0, length = 0.4, gain = 0.12, type = 'triangle', slideTo }) {
-  const ctx = ready();
+  const ctx = audioContext();
   if (!ctx) return;
   const start = ctx.currentTime + at;
   const osc = ctx.createOscillator();

@@ -6,8 +6,9 @@ chaque mot que tu sais lire allume la sienne pour de bon.
 - **Sessions** : 1 à 3 nouveaux kana, des rappels, puis les mots qu'ils débloquent. Sans limite par jour.
 - **Test éclair** : replace au bon endroit après une pause, sans refaire les stations.
 - **Consolider** : uniquement les kana fragiles.
-- **Défis** : cinq jeux à records, et trois missions toujours renouvelées.
+- **Défis** : six jeux à records, et trois missions toujours renouvelées.
 - **Ligne** : entraînement libre sur les stations choisies (reconnaître, écrire, mots).
+- **Couleurs** : rose pour les hiragana, bleu pour les katakana, partout.
 - **Carnet** : kana, mots lus, trouvailles et réglages.
 
 La progression est dans le `localStorage` (`kana-pop-v2`). Celle de la version 1 est reprise au premier lancement.
@@ -33,7 +34,7 @@ APP_URL=http://127.0.0.1:5173/ npm run test:ui   # avec le serveur de dev lancé
 
 Les voix sont pré-générées avec [VOICEVOX Nemo](https://voicevox.hiroshiba.jp/nemo/) (voix d'adultes, sans personnage) et rangées dans `public/voices`.
 Après un ajout de mot ou de trouvaille, lancer le moteur `voicevox_nemo_engine` sur le port 50121 (`ffmpeg` requis), puis
-`npm run build:voices`, et changer le nom du cache dans `public/sw.js`.
+`npm run build:voices`. Les accents corrigés à la main sont dans `ACCENTS`. Ensuite, changer le nom du cache dans `public/sw.js`.
 Les polices sont réduites aux caractères utiles par `npm run build:fonts` (`uv` requis).
 
 Crédit à conserver dans l'app : VOICEVOX Nemo.

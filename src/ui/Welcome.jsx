@@ -15,7 +15,7 @@ export function Welcome({ store, commit, onScan, onSkip }) {
       ? `Tes ${seenKana({ ...store, script: 'both' }).length} kana sont toujours là. Un test éclair vérifie ce qui est resté et te place au bon endroit, sans refaire les stations une par une.`
       : 'Chaque kana appris te rapproche d’une enseigne que tu sauras lire. Et chaque enseigne lue s’allume pour de bon.'}</p>
     <div className="segmented" role="group" aria-label="Alphabet à apprendre">
-      {SCRIPTS.map(s => <button key={s.id} aria-pressed={store.script === s.id} onClick={() => commit({ script: s.id })}><b lang="ja">{s.sample}</b>{s.name}</button>)}
+      {SCRIPTS.map(s => <button key={s.id} className={`of-${s.id}`} aria-pressed={store.script === s.id} onClick={() => commit({ script: s.id })}><b lang="ja">{s.sample}</b>{s.name}</button>)}
     </div>
     <button className="primary wide" onClick={back ? onScan : onSkip}>{back ? 'Faire le test éclair' : 'Je pars de zéro'}</button>
     <button className="plain wide" onClick={back ? onSkip : onScan}>{back ? 'Reprendre là où j’en étais' : 'Je connais déjà des kana'}</button>

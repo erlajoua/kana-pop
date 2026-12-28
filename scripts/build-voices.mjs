@@ -20,6 +20,7 @@ const TARGET_RMS = 0.14;
 const PEAK_LIMIT = 0.94;
 const FRAME = 480;
 const WAV_HEADER = 44;
+const ACCENTS = { 'w-おかし': 2, 'w-にほん': 2, 'w-おべんとう': 5, 'w-ジャケット': 2, 'w-いっぱい': 4 };
 const SPOKEN_AS = { 'ヲ': 'オ', 'ヂ': 'ジ', 'ヅ': 'ズ' };
 
 const toKatakana = text => text.replace(/[ぁ-ん]/g, c => String.fromCharCode(c.charCodeAt(0) + 0x60));
@@ -77,6 +78,10 @@ async function clip({ key, text, reading, kind }, speaker) {
     fallback = true;
     if (readingOf(q) !== flatten(reading)) console.warn(`lecture à vérifier : ${key} -> ${readingOf(q)}`);
   }
+  if (ACCENTS[key]) {
+    q.accent_phrases[0].accent = ACCENTS[key];
+    q.accent_phrases = await (await post(`/mora_data?speaker=${speaker}`, q.accent_phrases)).json();
+  }
   if (kind === 'kana') {
     for (const mora of q.accent_phrases.flatMap(p => p.moras)) mora.vowel_length = Math.max(mora.vowel_length, MIN_KANA_VOWEL);
   }
@@ -84,7 +89,7 @@ async function clip({ key, text, reading, kind }, speaker) {
     ...q, ...PROSODY[kind], prePhonemeLength: 0.05, postPhonemeLength: 0.12, volumeScale: 1
   })).arrayBuffer());
   const mp3 = await new Promise((resolve, reject) => {
-    const child = execFile('ffmpeg', ['-loglevel', 'error', '-i', 'pipe:0', '-af', `volume=${gainOf(wav).toFixed(3)}`, '-ac', '1', '-b:a', '48k', '-write_xing', '0', '-id3v2_version', '0', '-f', 'mp3', 'pipe:1'],
+    const child = execFile('ffmpeg', ['-loglevel', 'error', '-i', 'pipe:0', '-af', `volume=${gainOf(wav).toFixed(3)}`, '-ac', '1', '-b:a', '64k', '-write_xing', '0', '-id3v2_version', '0', '-f', 'mp3', 'pipe:1'],
       { encoding: 'buffer', maxBuffer: 1 << 24 }, (error, stdout) => (error ? reject(error) : resolve(stdout)));
     child.stdin.end(wav);
   });

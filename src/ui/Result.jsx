@@ -46,7 +46,7 @@ export function Result({ store, result, onAgain, onHome, onNext }) {
     </article>}
 
     {run.missed.length > 0 && <div className="missed"><h2>À revoir</h2>
-      <ul>{run.missed.slice(0, 8).map(m => <li key={m.id}><button onClick={() => say(m, store.voice)}><b lang="ja">{m.char}</b><span>{m.romaji}</span></button></li>)}</ul>
+      <ul>{run.missed.slice(0, 8).map(m => <li key={m.id} className={`of-${m.script}`}><button onClick={() => say(m, store.voice)}><b lang="ja">{m.char}</b><span>{m.romaji}</span></button></li>)}</ul>
     </div>}
 
     <div className="result-actions">

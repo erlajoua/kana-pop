@@ -29,8 +29,8 @@ export const POINTS = { correct: 10, wrong: 0, maxMultiplier: 5, comboStep: 5 };
 export const FIND_CHANCE = 0.3;
 export const FIND_GUARANTEED_AFTER = 4;
 
-export const AUTO_NEXT_MS = 750;
-export const AUTO_NEXT_WORD_MS = 1500;
+export const AUTO_NEXT_MS = 650;
+export const AUTO_NEXT_WORD_MS = 1300;
 export const AUTO_NEXT_ARCADE_MS = 260;
 export const CHOICE_COUNT = 4;
 export const BUILD_DECOYS = 3;
@@ -53,7 +53,8 @@ export const ARCADE = [
   { id: 'flawless', name: 'Sans faute', jp: '一発', rule: 'Une seule erreur et c’est fini. Le temps de réponse raccourcit.', lives: 1, perCard: 7, perCardMin: 2.2, perCardStep: 0.15, kinds: ['read', 'find'] },
   { id: 'ear', name: 'À l’oreille', jp: '耳', rule: 'Rien à lire : écoute et trouve le kana. Trois erreurs permises.', lives: 3, kinds: ['listen'] },
   { id: 'fonts', name: 'Néons tordus', jp: '文字', rule: 'Les kana comme dans la vraie rue, dans toutes les écritures. Trois erreurs permises.', lives: 3, perCard: 8, perCardMin: 3, perCardStep: 0.1, kinds: ['read'], signFont: true },
-  { id: 'signs', name: 'Peintre d’enseignes', jp: '看板', rule: 'Recompose le mot kana par kana. Trois erreurs permises.', lives: 3, kinds: ['build'], needsWords: 4 }
+  { id: 'signs', name: 'Peintre d’enseignes', jp: '看板', rule: 'Recompose le mot kana par kana. Trois erreurs permises.', lives: 3, kinds: ['build'], needsWords: 4 },
+  { id: 'family', name: 'Deux familles', jp: '仲間', rule: 'Hiragana ou katakana ? Les couleurs sont cachées. Trois erreurs permises.', lives: 3, perCard: 5, perCardMin: 1.6, perCardStep: 0.08, kinds: ['family'] }
 ];
 
 export const MISSIONS = [
@@ -77,3 +78,10 @@ export const SCRIPTS = [
   { id: 'hiragana', name: 'Hiragana', sample: 'あ' }, { id: 'katakana', name: 'Katakana', sample: 'ア' }, { id: 'both', name: 'Les deux', sample: 'あア' }
 ];
 export const MIN_ANSWERS_FOR_RESULT = 3;
+export const FAMILIES = { hiragana: 'Hiragana', katakana: 'Katakana' };
+export const TWIN_SHAPES = /[へべぺりヘベペリ]/;
+export const AUDIO_CACHE_SIZE = 60;
+export const SPELL_GAP = 0.09;
+export const SPELL_PAUSE = 0.28;
+export const ONSET_THRESHOLD = 0.008;
+export const ONSET_LEAD = 0.012;

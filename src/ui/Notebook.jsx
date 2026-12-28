@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { VOICES, VOICE_CREDIT, VOICE_MIX, VOICE_SAMPLE } from '../conf.js';
+import { FAMILIES, VOICES, VOICE_CREDIT, VOICE_MIX, VOICE_SAMPLE } from '../conf.js';
 import { unitsForScript } from '../data/kana.js';
 import { wordById } from '../data/words.js';
 import { finds } from '../data/finds.js';
@@ -14,10 +14,10 @@ function KanaTable({ store }) {
   const [script, setScript] = useState(store.script === 'katakana' ? 'katakana' : 'hiragana');
   return <>
     <div className="segmented small" role="group" aria-label="Alphabet">
-      {['hiragana', 'katakana'].map(s => <button key={s} aria-pressed={script === s} onClick={() => setScript(s)}>{s === 'hiragana' ? 'Hiragana' : 'Katakana'}</button>)}
+      {['hiragana', 'katakana'].map(s => <button key={s} aria-pressed={script === s} className={`of-${s}`} onClick={() => setScript(s)}>{FAMILIES[s]}</button>)}
     </div>
     <p className="lead">Plus la case est lumineuse, mieux tu connais le kana. Touche pour écouter.</p>
-    {unitsForScript(script).map(u => <div key={u.id} className={`kana-row n${u.kana.length}`}>
+    {unitsForScript(script).map(u => <div key={u.id} className={`kana-row n${u.kana.length} of-${u.script}`}>
       {u.kana.map(k => <button key={k.id} data-level={levelOf(store, k.id)} onClick={() => say(k, store.voice)}><b lang="ja">{k.char}</b><span>{k.romaji}</span></button>)}
     </div>)}
   </>;
@@ -50,7 +50,7 @@ export function Notebook({ store, commit, onPickWord }) {
     <div className="tabs" role="tablist">{TABS.map(([id, name]) => <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)}>{name}</button>)}</div>
     {tab === 'kana' && <KanaTable store={store} />}
     {tab === 'words' && (lit.length
-      ? <ul className="word-list">{lit.map(w => <li key={w.id}><button onClick={() => onPickWord(w)}><b lang="ja">{w.char}</b><span>{w.romaji}</span><em>{w.fr}</em></button></li>)}</ul>
+      ? <ul className="word-list">{lit.map(w => <li key={w.id} className={`of-${w.script}`}><button onClick={() => onPickWord(w)}><b lang="ja">{w.char}</b><span>{w.romaji}</span><em>{w.fr}</em></button></li>)}</ul>
       : <p className="empty">Aucun mot pour l’instant. Les premiers arrivent dès les voyelles : lance une session depuis la rue.</p>)}
     {tab === 'finds' && <>
       <p className="lead">{store.finds.length} sur {finds.length}. Elles tombent au hasard en fin de session.</p>

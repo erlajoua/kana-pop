@@ -17,10 +17,8 @@ page.on('console', message => { if (message.type() === 'error') errors.push(mess
 await page.addInitScript(() => {
   window.played = 0;
   window.robot = 0;
-  const play = HTMLMediaElement.prototype.play;
-  HTMLMediaElement.prototype.play = function track() {
-    return play.call(this).then(value => { window.played += 1; return value; });
-  };
+  const start = AudioBufferSourceNode.prototype.start;
+  AudioBufferSourceNode.prototype.start = function track(...args) { window.played += 1; return start.apply(this, args); };
   window.speechSynthesis.speak = () => { window.robot += 1; };
 });
 
@@ -41,7 +39,7 @@ const button = name => page.getByRole('button', { name });
 async function current() {
   const [kind, id, count] = await play.evaluate(el => [el.dataset.kind, el.dataset.answerId, el.className]);
   const word = wordById.get(id);
-  const answer = { read: () => kanaById.get(id).romaji, wordRead: () => word.romaji, meaning: () => word.fr, build: () => word.char }[kind]?.() ?? kanaById.get(id)?.char;
+  const answer = { family: () => ({ hiragana: 'Hiragana', katakana: 'Katakana' })[kanaById.get(id).script], read: () => kanaById.get(id).romaji, wordRead: () => word.romaji, meaning: () => word.fr, build: () => word.char }[kind]?.() ?? kanaById.get(id)?.char;
   return { kind, id, word, answer, count };
 }
 async function respond({ right = true } = {}) {
@@ -84,6 +82,14 @@ assert.ok(store.points > 0 && store.days === 1);
 await button('Session suivante').click();
 await play.waitFor();
 assert.ok(await page.evaluate(() => window.played) > 5, 'Les voix enregistrées sont bien jouées');
+await button('Arrêter').click();
+await page.locator('.street .sign.lit').first().click();
+await page.waitForTimeout(500);
+const before = await page.evaluate(() => window.played);
+await button('Écouter syllabe par syllabe').click();
+await page.waitForTimeout(500);
+assert.ok(await page.evaluate(() => window.played) >= before + 2, 'Le mot est épelé syllabe par syllabe');
+await button('Fermer').click();
 assert.equal(await page.evaluate(() => window.robot), 0, 'La voix robotique du navigateur n’est plus utilisée');
 
 const known = kana.filter(k => k.script === 'hiragana' && k.order < 46).map(k => k.id);
@@ -116,7 +122,13 @@ for (const game of ARCADE) {
   await play.waitFor();
   for (let i = 0; i < 4; i++) { await respond(); await waitNext(); }
   if (game.lives) {
-    for (let i = 0; i < game.lives; i++) { await respond({ right: false }); await page.waitForTimeout(1300); }
+    for (let i = 0; i < game.lives; i++) {
+      const { word } = await respond({ right: false });
+      if (game.id === 'signs') {
+        assert.equal((await page.locator('.slots.expected span').allTextContents()).join(''), word.char, 'La bonne réponse est montrée à part');
+        assert.notEqual((await page.locator('.slots.yours button').allTextContents()).join(''), word.char, 'Ce que j’ai tapé reste affiché');
+      } await page.waitForTimeout(1300);
+    }
   } else await button('Arrêter').click();
   await page.getByText('Record battu').waitFor();
   assert.ok((await readStore()).records[game.id] >= 40, `${game.name} : record non enregistré`);

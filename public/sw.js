@@ -1,4 +1,4 @@
-const CACHE='kana-pop-v3';
+const CACHE='kana-pop-v4';
 const VOICES=['femme-grave','femme','homme','homme-grave'].flatMap(v=>[`/voices/${v}.json`,`/voices/${v}.bin`]);
 const FONTS=['round-Medium','round-ExtraBold','round-Black','noto','dela','rocknroll','yusei','reggae','potta','kaisei'].map(f=>`/fonts/${f}.woff2`);
 const CORE=['/','/manifest.webmanifest','/icon.svg',...FONTS];

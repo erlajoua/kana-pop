@@ -17,6 +17,7 @@ import { Play } from './ui/Play.jsx';
 import { Result } from './ui/Result.jsx';
 import { Welcome } from './ui/Welcome.jsx';
 import { WordSheet } from './ui/WordSheet.jsx';
+import { unlockAudio } from './core/audioContext.js';
 import { useStore } from './ui/useStore.js';
 import './styles.css';
 
@@ -83,4 +84,5 @@ function App() {
   </div>;
 }
 
+unlockAudio();
 createRoot(document.getElementById('root')).render(<App />);

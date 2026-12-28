@@ -65,7 +65,7 @@ export function DrawChallenge({ kana, answered, allowEither, onGrade, onListen }
     <p className="ask">Dessine <button className="inline-sound" onClick={onListen}>{kana.romaji}</button> en {allowEither ? 'hiragana ou katakana' : kana.script}</p>
     <div className="board">
       <canvas ref={canvasRef} onPointerDown={begin} onPointerMove={move} onPointerUp={stop} onPointerCancel={stop} />
-      {revealed && <div className="board-answer" lang="ja"><b>{kana.char}</b><b>{kana.pair}</b></div>}
+      {revealed && <div className="board-answer" lang="ja"><b className={`of-${kana.script}`}>{kana.char}</b><b className={`of-${kana.script === 'hiragana' ? 'katakana' : 'hiragana'}`}>{kana.pair}</b></div>}
     </div>
     <p className="draw-status" role="status">
       {result?.status === 'empty' && 'Dessine le kana avant de vérifier.'}

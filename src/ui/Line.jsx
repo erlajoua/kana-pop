@@ -15,7 +15,7 @@ export function Line({ store, commit, onPlay, onScan }) {
   return <div className={`page ${selected.length ? 'with-tray' : ''}`}>
     <h1>La ligne</h1>
     <div className="segmented" role="group" aria-label="Alphabet à apprendre">
-      {SCRIPTS.map(s => <button key={s.id} aria-pressed={store.script === s.id} onClick={() => { commit({ script: s.id }); setSelected([]); }}>
+      {SCRIPTS.map(s => <button key={s.id} className={`of-${s.id}`} aria-pressed={store.script === s.id} onClick={() => { commit({ script: s.id }); setSelected([]); }}>
         <b lang="ja">{s.sample}</b>{s.name}</button>)}
     </div>
     <p className="lead">Choisis une ou plusieurs stations pour t’entraîner dessus, ou <button className="link" onClick={onScan}>refais le test éclair</button>.</p>

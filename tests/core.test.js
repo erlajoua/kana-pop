@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { ARCADE, DAY, KNOWN_LEVEL, MISSION_SLOTS } from '../src/conf.js';
+import { ARCADE, DAY, KNOWN_LEVEL, MISSION_SLOTS, TWIN_SHAPES } from '../src/conf.js';
 import { kana, unitById, units } from '../src/data/kana.js';
 import { words } from '../src/data/words.js';
 import {
@@ -17,6 +17,11 @@ let seed = 1;
 const rng = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
 const checkChoices = card => {
   if (card.kind === 'intro' || card.kind === 'draw' || card.kind === 'build') return;
+  if (card.kind === 'family') {
+    assert.deepEqual([card.choices.length, card.answer], [2, card.kana.script]);
+    assert.ok(!TWIN_SHAPES.test(card.kana.char), `${card.kana.char} existe à l'identique dans les deux familles`);
+    return;
+  }
   assert.equal(card.choices.length, 4, `${card.kind} ${card.id} : quatre choix attendus`);
   assert.equal(new Set(card.choices).size, 4, `${card.kind} ${card.id} : choix en double`);
   assert.equal(card.choices.filter(c => c === card.answer).length, 1, `${card.kind} ${card.id} : réponse absente`);
@@ -89,6 +94,8 @@ for (const game of ARCADE) {
     previous = card.id;
   }
 }
+const familyCard = arcadeCard(ARCADE.find(g => g.id === 'family'), known, null, rng);
+assert.equal(applyAnswer(known, familyCard, true, NOW).store, known, 'Trier les familles ne compte pas comme savoir lire');
 assert.equal(pointsFor(0), 10);
 assert.equal(pointsFor(100), 50);
 assert.ok(cardSeconds(ARCADE[1], 0) > cardSeconds(ARCADE[1], 100));
