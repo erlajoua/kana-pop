@@ -4,7 +4,6 @@ import { pick } from './random.js';
 const packs = new Map();
 const player = typeof Audio === 'undefined' ? null : new Audio();
 let currentUrl = null;
-let queue = [];
 
 const loadPack = async id => {
   if (packs.has(id)) return;
@@ -34,29 +33,16 @@ const voiceFor = setting => {
   return packs.size ? pick([...packs.values()]) : null;
 };
 
-function playNext() {
-  const item = queue.shift();
-  if (!item) return;
-  const range = item.pack?.index[item.key];
-  if (!range) { robotFallback(item.text); return; }
+export function say(thing, setting) {
+  const pack = voiceFor(setting);
+  const range = pack?.index[/^[wf]-/.test(thing.id) ? thing.id : thing.romaji];
+  if (!range) { robotFallback(thing.char); return; }
   if (currentUrl) URL.revokeObjectURL(currentUrl);
-  currentUrl = URL.createObjectURL(item.pack.blob.slice(range[0], range[0] + range[1], 'audio/mpeg'));
+  currentUrl = URL.createObjectURL(pack.blob.slice(range[0], range[0] + range[1], 'audio/mpeg'));
   player.src = currentUrl;
   player.play().catch(() => {});
 }
-if (player) player.onended = playNext;
 
-const itemOf = thing => {
-  if (typeof thing === 'string') return { key: `p-${thing}`, text: thing };
-  return { key: /^[wf]-/.test(thing.id) ? thing.id : thing.romaji, text: thing.char };
-};
-
-export function say(things, setting) {
-  const pack = voiceFor(setting);
-  queue = [things].flat().filter(Boolean).map(thing => ({ ...itemOf(thing), pack }));
-  playNext();
-}
 export function hush() {
-  queue = [];
   player?.pause();
 }

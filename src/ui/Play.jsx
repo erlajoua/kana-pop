@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ARCADE_REVEAL_MS, AUTO_NEXT_ARCADE_MS, AUTO_NEXT_MS, AUTO_NEXT_WORD_MS, COMBO_PRAISE, PRAISE, TICK_MS
+  ARCADE_REVEAL_MS, AUTO_NEXT_ARCADE_MS, AUTO_NEXT_MS, AUTO_NEXT_WORD_MS, TICK_MS
 } from '../conf.js';
 import { applyAnswer, introduce, touchDay } from '../core/progress.js';
 import { arcadeCard, cardSeconds, multiplier, pointsFor } from '../core/arcade.js';
@@ -79,9 +79,7 @@ export function Play({ store, commit, session, onEnd }) {
       });
     }
     if (store.effects) (ok ? effects.right(combo) : effects.wrong());
-    const praise = ok && COMBO_PRAISE.includes(combo) ? PRAISE.combo : null;
-    if (store.sound && card.kind !== 'listen') say([subject, praise], store.voice);
-    else if (praise && store.sound) say(praise, store.voice);
+    if (store.sound && card.kind !== 'listen') speak();
 
     setPicked(choice);
     setStatus(ok ? 'right' : 'wrong');

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { ARCADE, DAY, KNOWN_LEVEL, MISSION_SLOTS, PRAISE, PRAISES } from '../src/conf.js';
+import { ARCADE, DAY, KNOWN_LEVEL, MISSION_SLOTS } from '../src/conf.js';
 import { kana, unitById, units } from '../src/data/kana.js';
 import { words } from '../src/data/words.js';
 import {
@@ -120,6 +120,5 @@ assert.ok(unitById.get('h-a').kana.some(k => lapsed.skills[k.id].s < KNOWN_LEVEL
 let luck = emptyStore();
 for (let i = 0; i < 4; i++) luck = drawFind(luck, () => 0.99).store;
 assert.equal(luck.finds.length, 1, 'Une trouvaille au pire toutes les quatre sessions');
-for (const praise of Object.values(PRAISE).flat()) assert.ok(PRAISES.includes(praise));
 
 console.log('✓ migration, sessions, retour de pause, défis, missions, test éclair et trouvailles');

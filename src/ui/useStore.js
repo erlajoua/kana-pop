@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState } from 'react';
-import { LEGACY_STORE_KEY, STORE_KEY } from '../conf.js';
+import { LEGACY_STORE_KEY, STORE_KEY, VOICES, VOICE_MIX } from '../conf.js';
 import { emptyStore, migrateLegacy } from '../core/progress.js';
 import { fillMissions } from '../core/missions.js';
 
@@ -8,7 +8,9 @@ const parse = key => {
 };
 const load = () => {
   const saved = parse(STORE_KEY);
-  return fillMissions(saved ? { ...emptyStore(), ...saved } : migrateLegacy(parse(LEGACY_STORE_KEY), Date.now()));
+  const store = saved ? { ...emptyStore(), ...saved } : migrateLegacy(parse(LEGACY_STORE_KEY), Date.now());
+  const voice = VOICES.some(v => v.id === store.voice) ? store.voice : VOICE_MIX;
+  return fillMissions({ ...store, voice });
 };
 
 export function useStore() {

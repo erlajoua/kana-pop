@@ -31,11 +31,11 @@ APP_URL=http://127.0.0.1:5173/ npm run test:ui   # avec le serveur de dev lancé
 
 ## Voix et polices
 
-Les voix sont pré-générées avec [VOICEVOX](https://voicevox.hiroshiba.jp/) et rangées dans `public/voices`.
-Après un ajout de mot ou de trouvaille, lancer le moteur VOICEVOX sur le port 50021 (`ffmpeg` requis), puis
+Les voix sont pré-générées avec [VOICEVOX Nemo](https://voicevox.hiroshiba.jp/nemo/) (voix d'adultes, sans personnage) et rangées dans `public/voices`.
+Après un ajout de mot ou de trouvaille, lancer le moteur `voicevox_nemo_engine` sur le port 50121 (`ffmpeg` requis), puis
 `npm run build:voices`, et changer le nom du cache dans `public/sw.js`.
 Les polices sont réduites aux caractères utiles par `npm run build:fonts` (`uv` requis).
 
-Crédits voix, à conserver dans l'app : VOICEVOX:四国めたん, VOICEVOX:九州そら, VOICEVOX:ずんだもん.
+Crédit à conserver dans l'app : VOICEVOX Nemo.
 
 Déployé sur Netlify : https://kana-pop-erwan.netlify.app

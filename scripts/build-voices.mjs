@@ -4,17 +4,16 @@ import { promisify } from 'node:util';
 import { kana } from '../src/data/kana.js';
 import { words } from '../src/data/words.js';
 import { finds } from '../src/data/finds.js';
-import { PRAISES, VOICES } from '../src/conf.js';
+import { VOICES } from '../src/conf.js';
 
 const run = promisify(execFile);
-const ENGINE = process.env.VOICEVOX_URL || 'http://127.0.0.1:50021';
+const ENGINE = process.env.VOICEVOX_URL || 'http://127.0.0.1:50121';
 const OUT = new URL('../public/voices/', import.meta.url);
 const PARALLEL = 6;
 const PROSODY = {
-  kana: { speedScale: 0.9, intonationScale: 1.3 },
-  word: { speedScale: 0.92, intonationScale: 1.35 },
-  find: { speedScale: 0.95, intonationScale: 1.35 },
-  praise: { speedScale: 1.08, intonationScale: 1.5 }
+  kana: { speedScale: 0.95, intonationScale: 1 },
+  word: { speedScale: 0.95, intonationScale: 1.05 },
+  find: { speedScale: 1, intonationScale: 1.05 }
 };
 const MIN_KANA_VOWEL = 0.27;
 const TARGET_RMS = 0.14;
@@ -95,8 +94,7 @@ async function clip({ key, text, reading, kind }, speaker) {
 const jobs = [
   ...kana.filter(k => k.script === 'katakana').map(k => ({ key: k.romaji, text: SPOKEN_AS[k.char] || k.char, kind: 'kana' })),
   ...words.map(w => ({ key: w.id, text: w.kanji || w.char, reading: w.romaji === 'konnichiwa' || w.romaji === 'konbanwa' ? '' : w.char, kind: 'word' })),
-  ...finds.map(f => ({ key: f.id, text: f.char, reading: f.char, kind: 'find' })),
-  ...PRAISES.map(p => ({ key: `p-${p}`, text: p, kind: 'praise' }))
+  ...finds.map(f => ({ key: f.id, text: f.char, reading: f.char, kind: 'find' }))
 ].filter((job, i, all) => all.findIndex(other => other.key === job.key) === i);
 
 await run('ffmpeg', ['-version']);

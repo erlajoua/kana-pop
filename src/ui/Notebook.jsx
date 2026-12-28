@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { VOICES, VOICE_MIX } from '../conf.js';
+import { VOICES, VOICE_CREDIT, VOICE_MIX, VOICE_SAMPLE } from '../conf.js';
 import { unitsForScript } from '../data/kana.js';
+import { wordById } from '../data/words.js';
 import { finds } from '../data/finds.js';
 import { levelOf, litWords } from '../core/progress.js';
 import { say } from '../core/audio.js';
@@ -23,7 +24,7 @@ function KanaTable({ store }) {
 }
 
 function Settings({ store, commit }) {
-  const chooseVoice = voice => { commit({ voice }); say(VOICES.some(v => v.id === voice) ? 'いいね！' : 'すごい！', voice); };
+  const chooseVoice = voice => { commit({ voice }); say(wordById.get(VOICE_SAMPLE), voice); };
   const toggles = [
     ['sound', 'Voix automatique', 'Prononce chaque kana et chaque mot.'],
     ['effects', 'Effets sonores', 'Les notes montent quand tu enchaînes.'],
@@ -37,7 +38,7 @@ function Settings({ store, commit }) {
     </div>
     {toggles.map(([key, name, help]) => <label key={key} className="toggle"><span><b>{name}</b><small>{help}</small></span>
       <input type="checkbox" checked={store[key]} onChange={e => commit({ [key]: e.target.checked })} /></label>)}
-    <p className="credits">Voix : {VOICES.map(v => v.credit).join(', ')}.<br />Version {version}. {plural(store.days, 'jour')} de jeu.</p>
+    <p className="credits">Voix : {VOICE_CREDIT}.<br />Version {version}. {plural(store.days, 'jour')} de jeu.</p>
   </div>;
 }
 

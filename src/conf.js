@@ -28,7 +28,6 @@ export const SCAN = { questions: 2, tieBreak: 1, maxFailedUnits: 2 };
 export const POINTS = { correct: 10, wrong: 0, maxMultiplier: 5, comboStep: 5 };
 export const FIND_CHANCE = 0.3;
 export const FIND_GUARANTEED_AFTER = 4;
-export const COMBO_PRAISE = [10, 25, 50, 100];
 
 export const AUTO_NEXT_MS = 750;
 export const AUTO_NEXT_WORD_MS = 1500;
@@ -37,13 +36,14 @@ export const CHOICE_COUNT = 4;
 export const BUILD_DECOYS = 3;
 
 export const VOICES = [
-  { id: 'metan', name: 'Metan', credit: 'VOICEVOX:四国めたん', mood: 'vive', speaker: 2 },
-  { id: 'sora', name: 'Sora', credit: 'VOICEVOX:九州そら', mood: 'posée', speaker: 16 },
-  { id: 'zunda', name: 'Zundamon', credit: 'VOICEVOX:ずんだもん', mood: 'espiègle', speaker: 3 }
+  { id: 'femme-grave', name: 'Femme 1', mood: 'grave', speaker: 10003 },
+  { id: 'femme', name: 'Femme 2', mood: 'neutre', speaker: 10005 },
+  { id: 'homme', name: 'Homme 1', mood: 'neutre', speaker: 10001 },
+  { id: 'homme-grave', name: 'Homme 2', mood: 'grave', speaker: 10000 }
 ];
+export const VOICE_CREDIT = 'VOICEVOX Nemo';
+export const VOICE_SAMPLE = 'w-ありがとう';
 export const VOICE_MIX = 'mix';
-export const PRAISES = ['すごい！', 'いいね！', 'やったー！', '最高！', 'その調子！', 'ピンポーン！', 'もう一回！', 'おかえり！'];
-export const PRAISE = { win: ['すごい！', 'いいね！', 'やったー！', 'その調子！'], record: '最高！', retry: 'もう一回！', back: 'おかえり！', combo: 'ピンポーン！' };
 
 export const SIGN_FONTS = ['Dela Gothic One', 'RocknRoll One', 'Yusei Magic', 'Reggae One', 'Potta One', 'Kaisei Decol'];
 export const SIGN_STYLES = 7;

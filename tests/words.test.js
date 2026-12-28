@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { kana, unitById } from '../src/data/kana.js';
 import { tokenize, romanize, words, wordsOfUnit } from '../src/data/words.js';
 import { finds } from '../src/data/finds.js';
-import { PRAISES, VOICES } from '../src/conf.js';
+import { VOICES } from '../src/conf.js';
 
 const reading = text => romanize(tokenize(text));
 assert.deepEqual(tokenize('きょう').map(u => u.romaji), ['kyo', 'u'], 'きょ doit compter pour une seule unité');
@@ -23,7 +23,7 @@ assert.ok(words.find(w => w.char === 'きって').kanaIds.includes('h-つ'), '�
 assert.ok(wordsOfUnit('h-a').length >= 4, 'La première station doit déjà donner des mots');
 
 const voiceKeys = [...new Set([
-  ...kana.map(k => k.romaji), ...words.map(w => w.id), ...finds.map(f => f.id), ...PRAISES.map(p => `p-${p}`)
+  ...kana.map(k => k.romaji), ...words.map(w => w.id), ...finds.map(f => f.id)
 ])];
 for (const voice of VOICES) {
   const path = new URL(`../public/voices/${voice.id}`, import.meta.url);

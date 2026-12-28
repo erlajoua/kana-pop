@@ -1,8 +1,8 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { ARCADE, MIN_ANSWERS_FOR_RESULT, PRAISE } from './conf.js';
+import { ARCADE, MIN_ANSWERS_FOR_RESULT } from './conf.js';
 import { isArcadeOpen } from './core/arcade.js';
-import { hush, preloadVoices, say } from './core/audio.js';
+import { hush, preloadVoices } from './core/audio.js';
 import { drawFind } from './core/finds.js';
 import { progressMissions } from './core/missions.js';
 import { pick } from './core/random.js';
@@ -45,7 +45,6 @@ function App() {
   const finish = useCallback(run => {
     if (session.kind === 'scan') {
       commit(s => applyScan(s, run.scan, Date.now()));
-      if (store.sound) say(PRAISE.back, store.voice);
       setView('home');
       return;
     }

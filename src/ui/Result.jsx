@@ -1,9 +1,8 @@
 import React, { useEffect } from 'react';
 import { effects } from '../core/effects.js';
 import { say } from '../core/audio.js';
-import { MISSION_REWARD, PRAISE } from '../conf.js';
+import { MISSION_REWARD } from '../conf.js';
 import { missionLabel } from '../core/missions.js';
-import { pick } from '../core/random.js';
 import { formatPoints, plural } from './signs.js';
 import { Sign } from './Sign.jsx';
 
@@ -20,13 +19,9 @@ export function Result({ store, result, onAgain, onHome, onNext }) {
   const isArcade = session.kind === 'arcade';
 
   useEffect(() => {
-    if (store.effects) {
-      if (run.lit.length) run.lit.forEach((_, i) => effects.light(i));
-      else effects.win();
-    }
-    const line = record ? PRAISE.record : isArcade && !run.right ? PRAISE.retry : pick(PRAISE.win);
-    const timer = store.sound ? setTimeout(() => say(line, store.voice), 500) : null;
-    return () => clearTimeout(timer);
+    if (!store.effects) return;
+    if (run.lit.length) run.lit.forEach((_, i) => effects.light(i));
+    else effects.win();
   }, []);
 
   return <section className="result">
