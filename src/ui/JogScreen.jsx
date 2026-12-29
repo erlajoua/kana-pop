@@ -16,6 +16,11 @@ export function JogScreen({ session, onEnd }) {
   useEffect(() => keepScreenOn(setAwake), []);
   useEffect(() => hush, []);
   useEffect(() => {
+    const onHide = () => { if (document.visibilityState === 'hidden') setPaused(true); };
+    document.addEventListener('visibilitychange', onHide);
+    return () => document.removeEventListener('visibilitychange', onHide);
+  }, []);
+  useEffect(() => {
     if (paused) { hush(); return undefined; }
     if (voice) (run.solved ? say : prepare)(item);
     const timer = setTimeout(() => setRun(r => jogStep(r, pool)), seconds * 1000);

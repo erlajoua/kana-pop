@@ -1,7 +1,8 @@
-import { AUDIO_SESSION } from '../conf.js';
+import { AUDIO_SESSION, DECODE_RATE } from '../conf.js';
 
 let context = null;
 let session = AUDIO_SESSION.alone;
+let stale = false;
 
 function applySession(type) {
   session = type;
@@ -24,9 +25,29 @@ export function audioContext() {
   return context;
 }
 
+export function decodeAudio(bytes) {
+  const Offline = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+  return new Offline(1, 1, DECODE_RATE).decodeAudioData(bytes);
+}
+
+function wake() {
+  if (context && (stale || context.state === 'interrupted')) {
+    context.close().catch(() => {});
+    context = null;
+  }
+  stale = false;
+  audioContext();
+}
+
+function onVisibility() {
+  if (!context) return;
+  if (document.visibilityState === 'hidden') { stale = true; return; }
+  audioContext();
+}
+
 export function unlockAudio() {
-  const wake = () => audioContext();
   window.addEventListener('pointerdown', wake, { passive: true });
   window.addEventListener('pointerup', wake, { passive: true });
   window.addEventListener('keydown', wake);
+  document.addEventListener('visibilitychange', onVisibility);
 }

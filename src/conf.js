@@ -83,6 +83,7 @@ export const JOG = {
   phraseLetters: 6,
   phraseLines: 3
 };
+export const DECODE_RATE = 48000;
 export const AUDIO_SESSION = { alone: 'playback', withMusic: 'ambient' };
 export const SCRIPTS = [
   { id: 'hiragana', name: 'Hiragana', sample: 'あ' }, { id: 'katakana', name: 'Katakana', sample: 'ア' }, { id: 'both', name: 'Les deux', sample: 'あア' }

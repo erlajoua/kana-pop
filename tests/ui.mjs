@@ -20,7 +20,7 @@ await page.addInitScript(() => {
   window.played = 0;
   window.robot = 0;
   const start = AudioBufferSourceNode.prototype.start;
-  AudioBufferSourceNode.prototype.start = function track(...args) { window.played += 1; return start.apply(this, args); };
+  AudioBufferSourceNode.prototype.start = function track(...args) { window.played += 1; window.usedContext = this.context; return start.apply(this, args); };
   window.speechSynthesis.speak = () => { window.robot += 1; };
 });
 
@@ -93,6 +93,19 @@ await page.waitForTimeout(500);
 assert.ok(await page.evaluate(() => window.played) >= before + 2, 'Le mot est épelé syllabe par syllabe');
 await button('Fermer').click();
 assert.equal(await page.evaluate(() => window.robot), 0, 'La voix robotique du navigateur n’est plus utilisée');
+
+const leaveAndReturn = () => page.evaluate(() => {
+  for (const state of ['hidden', 'visible']) {
+    Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => state });
+    document.dispatchEvent(new Event('visibilitychange'));
+  }
+  delete document.visibilityState;
+});
+await page.evaluate(() => { window.oldContext = window.usedContext; });
+await leaveAndReturn();
+await page.locator('.station-kana button').first().click();
+await page.waitForFunction(() => window.usedContext !== window.oldContext && window.usedContext.state === 'running', null, { timeout: 2000 });
+assert.equal(await page.evaluate(() => window.oldContext.state), 'closed', 'Au retour dans l’app, le son repart sur une sortie neuve');
 
 const known = kana.filter(k => k.script === 'hiragana' && k.order < 46).map(k => k.id);
 const flags = value => Object.fromEntries(known.map(id => [id, value]));
@@ -199,7 +212,8 @@ await button('Lancer le défilé').click();
 await snap('jog-phrase');
 await page.locator('.jog.is-solved').waitFor({ timeout: 5600 });
 await snap('jog-phrase-solved');
-await tapJog();
+await leaveAndReturn();
+await page.locator('.jog.is-paused').waitFor();
 for (const [width, height] of [[320, 568], [390, 844], [844, 390]]) {
   await page.setViewportSize({ width, height });
   const spill = await page.evaluate(list => {

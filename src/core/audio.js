@@ -1,7 +1,7 @@
 import {
   AUDIO_CACHE_SIZE, ONSET_LEAD, ONSET_THRESHOLD, SPELL_GAP, SPELL_PAUSE, VOICE_CACHE, VOICE_INDEX_URL, VOICE_PACK_URL
 } from '../conf.js';
-import { audioContext } from './audioContext.js';
+import { audioContext, decodeAudio } from './audioContext.js';
 
 const decoded = new Map();
 const player = typeof Audio === 'undefined' ? null : new Audio();
@@ -66,7 +66,7 @@ function onsetOf(buffer) {
 function decode(key) {
   if (decoded.has(key)) return decoded.get(key);
   const work = clipBytes(key)
-    .then(bytes => audioContext().decodeAudioData(bytes))
+    .then(decodeAudio)
     .then(buffer => ({ buffer, onset: onsetOf(buffer) }));
   work.catch(() => decoded.delete(key));
   decoded.set(key, work);
