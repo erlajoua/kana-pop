@@ -35,13 +35,10 @@ export const AUTO_NEXT_ARCADE_MS = 260;
 export const CHOICE_COUNT = 4;
 export const BUILD_DECOYS = 3;
 
-export const VOICES = [
-  { id: 'homme', name: 'Homme 1', mood: 'neutre', speaker: 10001 },
-  { id: 'homme-grave', name: 'Homme 2', mood: 'grave', speaker: 10000 }
-];
+export const VOICE = 'homme';
+export const VOICE_PACK_URL = `/voices/${VOICE}.bin`;
+export const VOICE_INDEX_URL = `/voices/${VOICE}.json`;
 export const VOICE_CREDIT = 'VOICEVOX Nemo';
-export const VOICE_SAMPLE = 'w-ありがとう';
-export const DEFAULT_VOICE = 'homme';
 
 export const SIGN_FONTS = ['Dela Gothic One', 'RocknRoll One', 'Yusei Magic', 'Reggae One', 'Potta One', 'Kaisei Decol'];
 export const SIGN_STYLES = 7;
@@ -83,4 +80,4 @@ export const SPELL_GAP = 0.09;
 export const SPELL_PAUSE = 0.28;
 export const ONSET_THRESHOLD = 0.008;
 export const ONSET_LEAD = 0.012;
-export const VOICE_CACHE = 'kana-pop-voices-4';
+export const VOICE_CACHE = 'kana-pop-voices-5';

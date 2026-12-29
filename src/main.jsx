@@ -30,7 +30,7 @@ function App() {
   const [result, setResult] = useState(null);
   const [word, setWord] = useState(null);
 
-  useEffect(() => { preloadVoice(store.voice); }, [store.voice]);
+  useEffect(() => { preloadVoice(); }, []);
   useEffect(() => { if (import.meta.env.PROD && 'serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js'); }, []);
   useEffect(() => { window.scrollTo(0, 0); }, [view, session?.key]);
 
@@ -65,7 +65,7 @@ function App() {
     });
     setResult({ session, run: { ...run, missions: [...run.missions, ...missions] }, record, best: Math.max(previousBest, run.points), find });
     setView('result');
-  }, [session, store.records, store.sound, store.voice]);
+  }, [session, store.records, store.sound]);
 
   const tabbed = NAV.some(([id]) => id === view);
   return <div className={`app view-${view}`}>

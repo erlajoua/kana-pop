@@ -166,10 +166,6 @@ nav [aria-current]{color:var(--lamp)}
 .find p{font-size:16px;margin-top:3px}
 .empty{color:var(--muted);padding:8px 0}
 .settings{display:grid;gap:16px}
-.voices{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
-.voices button{background:#fff;border-radius:12px;padding:12px 14px;text-align:left;display:grid;border:2px solid var(--rule)}
-.voices span{font-size:14px;color:var(--muted)}
-.voices [aria-pressed=true]{border-color:var(--ink);background:var(--lamp)}.voices [aria-pressed=true] span{color:var(--ink)}
 .toggle{display:flex;justify-content:space-between;align-items:center;gap:16px;cursor:pointer}
 .toggle small{display:block;font-size:14px;color:var(--muted)}
 .toggle input{flex:none;appearance:none;width:54px;height:32px;border-radius:16px;background:#aab7bd;position:relative;margin:0;cursor:pointer;transition:background .15s}

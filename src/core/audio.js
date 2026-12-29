@@ -1,20 +1,19 @@
 import {
-  AUDIO_CACHE_SIZE, ONSET_LEAD, ONSET_THRESHOLD, SPELL_GAP, SPELL_PAUSE, VOICE_CACHE
+  AUDIO_CACHE_SIZE, ONSET_LEAD, ONSET_THRESHOLD, SPELL_GAP, SPELL_PAUSE, VOICE_CACHE, VOICE_INDEX_URL, VOICE_PACK_URL
 } from '../conf.js';
 import { audioContext } from './audioContext.js';
 
-const indexes = new Map();
-const packs = new Map();
 const decoded = new Map();
 const player = typeof Audio === 'undefined' ? null : new Audio();
 let sources = [];
 let currentUrl = null;
 let turn = 0;
+let index = null;
+let pack = null;
 
 const isApple = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const keepsPlayingOnSilent = !isApple || 'audioSession' in navigator;
 const keyOf = thing => (/^[wf]-/.test(thing.id) ? thing.id : thing.romaji);
-const packUrl = voice => `/voices/${voice}.bin`;
 
 async function fetchVoiceFile(path) {
   const cache = 'caches' in window ? await caches.open(VOICE_CACHE).catch(() => null) : null;
@@ -26,31 +25,30 @@ async function fetchVoiceFile(path) {
   return response;
 }
 
-function indexOf(voice) {
-  if (!indexes.has(voice)) {
-    const work = fetchVoiceFile(`/voices/${voice}.json`).then(r => r.json());
-    work.catch(() => indexes.delete(voice));
-    indexes.set(voice, work);
+function loadIndex() {
+  if (!index) {
+    index = fetchVoiceFile(VOICE_INDEX_URL).then(r => r.json());
+    index.catch(() => { index = null; });
   }
-  return indexes.get(voice);
+  return index;
 }
 
-export async function preloadVoice(voice) {
-  if (packs.has(voice)) return;
+export async function preloadVoice() {
+  if (pack) return;
   try {
-    await indexOf(voice);
-    packs.set(voice, await (await fetchVoiceFile(packUrl(voice))).arrayBuffer());
+    await loadIndex();
+    pack = await (await fetchVoiceFile(VOICE_PACK_URL)).arrayBuffer();
   } catch {
-    packs.delete(voice);
+    pack = null;
   }
 }
 
-async function clipBytes(voice, key) {
-  const range = (await indexOf(voice))[key];
+async function clipBytes(key) {
+  const range = (await loadIndex())[key];
   if (!range) throw new Error(`Son absent : ${key}`);
   const [start, length] = range;
-  if (packs.has(voice)) return packs.get(voice).slice(start, start + length);
-  const response = await fetch(packUrl(voice), {
+  if (pack) return pack.slice(start, start + length);
+  const response = await fetch(VOICE_PACK_URL, {
     cache: 'no-store',
     headers: { Range: `bytes=${start}-${start + length - 1}` }
   });
@@ -65,24 +63,23 @@ function onsetOf(buffer) {
   return Math.max(0, first / buffer.sampleRate - ONSET_LEAD);
 }
 
-function decode(voice, key) {
-  const id = `${voice}/${key}`;
-  if (decoded.has(id)) return decoded.get(id);
-  const work = clipBytes(voice, key)
+function decode(key) {
+  if (decoded.has(key)) return decoded.get(key);
+  const work = clipBytes(key)
     .then(bytes => audioContext().decodeAudioData(bytes))
     .then(buffer => ({ buffer, onset: onsetOf(buffer) }));
-  work.catch(() => decoded.delete(id));
-  decoded.set(id, work);
+  work.catch(() => decoded.delete(key));
+  decoded.set(key, work);
   if (decoded.size > AUDIO_CACHE_SIZE) decoded.delete(decoded.keys().next().value);
   return work;
 }
 
-export function prepare(thing, voice) {
-  if (thing && keepsPlayingOnSilent && audioContext()) decode(voice, keyOf(thing)).catch(() => {});
+export function prepare(thing) {
+  if (thing && keepsPlayingOnSilent && audioContext()) decode(keyOf(thing)).catch(() => {});
 }
 
-async function playElement(voice, key, mine) {
-  const bytes = await clipBytes(voice, key);
+async function playElement(key, mine) {
+  const bytes = await clipBytes(key);
   if (mine !== turn) return;
   if (currentUrl) URL.revokeObjectURL(currentUrl);
   currentUrl = URL.createObjectURL(new Blob([bytes], { type: 'audio/mpeg' }));
@@ -105,14 +102,14 @@ function startAt(context, { buffer, onset }, when) {
   sources.push(source);
 }
 
-export async function say(thing, voice) {
+export async function say(thing) {
   hush();
   const mine = turn;
   const key = keyOf(thing);
   const context = audioContext();
   try {
-    if (!context || !keepsPlayingOnSilent) { await playElement(voice, key, mine); return; }
-    const clip = await decode(voice, key);
+    if (!context || !keepsPlayingOnSilent) { await playElement(key, mine); return; }
+    const clip = await decode(key);
     if (mine === turn) startAt(context, clip, 0);
   } catch {
     if (mine === turn) hush();
@@ -125,13 +122,13 @@ export const syllablesOf = word => word.tokens.map((token, i) => {
   return token.romaji;
 });
 
-export async function spell(word, voice) {
+export async function spell(word) {
   const context = audioContext();
-  if (!context || !keepsPlayingOnSilent) { say(word, voice); return; }
+  if (!context || !keepsPlayingOnSilent) { say(word); return; }
   hush();
   const mine = turn;
   try {
-    const clips = await Promise.all(syllablesOf(word).map(sound => (sound ? decode(voice, sound) : null)));
+    const clips = await Promise.all(syllablesOf(word).map(sound => (sound ? decode(sound) : null)));
     if (mine !== turn) return;
     let when = context.currentTime + SPELL_GAP;
     for (const clip of clips) {

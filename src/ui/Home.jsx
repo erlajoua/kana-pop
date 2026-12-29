@@ -40,7 +40,7 @@ export function Home({ store, commit, onPlay, onSurprise, onPickWord, goTo }) {
       <Street store={store} unit={unit} onPick={onPickWord} />
     </div>
     <div className="platform">
-      <StationSign unit={unit} store={store} onKana={k => say(k, store.voice)} />
+      <StationSign unit={unit} store={store} onKana={k => say(k)} />
       <button className="primary wide start" onClick={() => onPlay({ kind: 'wave', cards: wave.cards })}>
         {wave.comeback ? 'Se remettre en route' : seenKana(store).length ? 'Continuer' : 'Allumer la première enseigne'}
         <small>{describe(wave, daysAway(store, now))}</small>

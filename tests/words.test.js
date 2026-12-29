@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { kana, unitById } from '../src/data/kana.js';
 import { tokenize, romanize, words, wordsOfUnit } from '../src/data/words.js';
 import { finds } from '../src/data/finds.js';
-import { VOICES } from '../src/conf.js';
+import { VOICE } from '../src/conf.js';
 
 const reading = text => romanize(tokenize(text));
 assert.deepEqual(tokenize('きょう').map(u => u.romaji), ['kyo', 'u'], 'きょ doit compter pour une seule unité');
@@ -25,14 +25,11 @@ assert.ok(wordsOfUnit('h-a').length >= 4, 'La première station doit déjà donn
 const voiceKeys = [...new Set([
   ...kana.map(k => k.romaji), ...words.map(w => w.id), ...finds.map(f => f.id)
 ])];
-for (const voice of VOICES) {
-  const path = new URL(`../public/voices/${voice.id}`, import.meta.url);
-  assert.ok(existsSync(`${path.pathname}.json`), `Voix ${voice.id} absente`);
-  const index = JSON.parse(readFileSync(`${path.pathname}.json`));
-  const size = readFileSync(`${path.pathname}.bin`).length;
-  for (const key of voiceKeys) {
-    assert.ok(index[key]?.[1] > 500, `${voice.id} ne dit pas ${key}`);
-    assert.ok(index[key][0] + index[key][1] <= size, `${voice.id} : ${key} sort du fichier`);
-  }
+const path = new URL(`../public/voices/${VOICE}`, import.meta.url).pathname;
+const index = JSON.parse(readFileSync(`${path}.json`));
+const size = readFileSync(`${path}.bin`).length;
+for (const key of voiceKeys) {
+  assert.ok(index[key]?.[1] > 500, `Son absent : ${key}`);
+  assert.ok(index[key][0] + index[key][1] <= size, `${key} sort du fichier`);
 }
-console.log(`✓ ${words.length} mots lisibles et ${voiceKeys.length} sons présents pour ${VOICES.length} voix`);
+console.log(`✓ ${words.length} mots lisibles et ${voiceKeys.length} sons présents`);

@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
-import { FAMILIES, VOICES, VOICE_CREDIT, VOICE_SAMPLE } from '../conf.js';
+import { FAMILIES, VOICE_CREDIT } from '../conf.js';
 import { unitsForScript } from '../data/kana.js';
-import { wordById } from '../data/words.js';
 import { finds } from '../data/finds.js';
 import { levelOf, litWords } from '../core/progress.js';
 import { say } from '../core/audio.js';
@@ -18,23 +17,18 @@ function KanaTable({ store }) {
     </div>
     <p className="lead">Plus la case est lumineuse, mieux tu connais le kana. Touche pour écouter.</p>
     {unitsForScript(script).map(u => <div key={u.id} className={`kana-row n${u.kana.length} of-${u.script}`}>
-      {u.kana.map(k => <button key={k.id} data-level={levelOf(store, k.id)} onClick={() => say(k, store.voice)}><b lang="ja">{k.char}</b><span>{k.romaji}</span></button>)}
+      {u.kana.map(k => <button key={k.id} data-level={levelOf(store, k.id)} onClick={() => say(k)}><b lang="ja">{k.char}</b><span>{k.romaji}</span></button>)}
     </div>)}
   </>;
 }
 
 function Settings({ store, commit }) {
-  const chooseVoice = voice => { commit({ voice }); say(wordById.get(VOICE_SAMPLE), voice); };
   const toggles = [
     ['sound', 'Voix automatique', 'Prononce chaque kana et chaque mot.'],
     ['effects', 'Effets sonores', 'Les notes montent quand tu enchaînes.'],
     ['draw', 'Écriture dans les sessions', 'Ajoute des kana à dessiner au doigt.']
   ];
   return <div className="settings">
-    <h2>Voix</h2>
-    <div className="voices">
-      {VOICES.map(v => <button key={v.id} aria-pressed={store.voice === v.id} onClick={() => chooseVoice(v.id)}><b>{v.name}</b><span>{v.mood}</span></button>)}
-    </div>
     {toggles.map(([key, name, help]) => <label key={key} className="toggle"><span><b>{name}</b><small>{help}</small></span>
       <input type="checkbox" checked={store[key]} onChange={e => commit({ [key]: e.target.checked })} /></label>)}
     <p className="credits">Voix : {VOICE_CREDIT}.<br />Version {version}. {plural(store.days, 'jour')} de jeu.</p>
@@ -54,7 +48,7 @@ export function Notebook({ store, commit, onPickWord }) {
     {tab === 'finds' && <>
       <p className="lead">{store.finds.length} sur {finds.length}. Elles tombent au hasard en fin de session.</p>
       {finds.map(f => (store.finds.includes(f.id)
-        ? <article key={f.id} className="find"><button lang="ja" onClick={() => say(f, store.voice)}>{f.char}</button><div><h2>{f.title}</h2><p>{f.text}</p></div></article>
+        ? <article key={f.id} className="find"><button lang="ja" onClick={() => say(f)}>{f.char}</button><div><h2>{f.title}</h2><p>{f.text}</p></div></article>
         : null))}
       {store.finds.length < finds.length && <p className="empty">Encore {finds.length - store.finds.length} à découvrir.</p>}
     </>}

@@ -49,7 +49,7 @@ export function Play({ store, commit, session, onEnd }) {
   const ended = useRef(false);
   const card = run.cards[run.index];
   const subject = card.kana || card.word;
-  const speak = useCallback(() => say(subject, store.voice), [subject, store.voice]);
+  const speak = useCallback(() => say(subject), [subject]);
 
   const end = useCallback(state => {
     if (ended.current) return;
@@ -60,12 +60,12 @@ export function Play({ store, commit, session, onEnd }) {
 
   const upcoming = run.cards[run.index + 1];
   useEffect(() => {
-    if (run.index === 0) prepare(subject, store.voice);
-    if (upcoming) prepare(upcoming.kana || upcoming.word, store.voice);
-  }, [run.index, Boolean(upcoming), store.voice]);
+    if (run.index === 0) prepare(subject);
+    if (upcoming) prepare(upcoming.kana || upcoming.word);
+  }, [run.index, Boolean(upcoming)]);
   useEffect(() => {
     if (status !== 'ask') return;
-    if (isArcade || isScan) prepare(subject, store.voice);
+    if (isArcade || isScan) prepare(subject);
     if (card.kind === 'listen' || (store.sound && ['intro', 'draw', 'build'].includes(card.kind))) speak();
   }, [run.index]);
 
@@ -256,7 +256,7 @@ export function Play({ store, commit, session, onEnd }) {
           : <><b lang="ja">{card.kana.char}</b> {card.kana.romaji}</>}</p>
         {status === 'wrong' && !isArcade && card.kana && <small>{mnemonicOf(card.kana)}</small>}
         {!isArcade && marks.map(m => <small key={m}>{markHints[m]}</small>)}
-        {status === 'wrong' && !isArcade && card.word && <button className="link" onClick={() => spell(card.word, store.voice)}>Écouter syllabe par syllabe</button>}
+        {status === 'wrong' && !isArcade && card.word && <button className="link" onClick={() => spell(card.word)}>Écouter syllabe par syllabe</button>}
         {status === 'wrong' && !isArcade && <button className="primary" onClick={next}>Continuer</button>}
       </>}
     </div>

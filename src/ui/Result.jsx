@@ -29,7 +29,7 @@ export function Result({ store, result, onAgain, onHome, onNext }) {
     {isArcade && <p className="result-sub">{record ? `${formatPoints(run.points)} points à ${session.game.name}` : `Ton record : ${formatPoints(best)}`}</p>}
 
     {run.lit.length > 0 && <div className="result-signs">
-      {run.lit.map((w, i) => <figure key={w.id}><Sign word={w} lit loose delay={i * 180} onClick={() => say(w, store.voice)} /><figcaption>{w.fr}</figcaption></figure>)}
+      {run.lit.map((w, i) => <figure key={w.id}><Sign word={w} lit loose delay={i * 180} onClick={() => say(w)} /><figcaption>{w.fr}</figcaption></figure>)}
     </div>}
 
     <dl className="tally">
@@ -41,12 +41,12 @@ export function Result({ store, result, onAgain, onHome, onNext }) {
     {run.missions.map(m => <p key={m.id} className="mission-done">Mission réussie : {missionLabel(m).toLowerCase()}. <b>+{MISSION_REWARD} W</b></p>)}
 
     {find && <article className="find">
-      <button lang="ja" onClick={() => say(find, store.voice)}>{find.char}</button>
+      <button lang="ja" onClick={() => say(find)}>{find.char}</button>
       <div><h2>{find.title}</h2><p>{find.text}</p></div>
     </article>}
 
     {run.missed.length > 0 && <div className="missed"><h2>À revoir</h2>
-      <ul>{run.missed.slice(0, 8).map(m => <li key={m.id} className={`of-${m.script}`}><button onClick={() => say(m, store.voice)}><b lang="ja">{m.char}</b><span>{m.romaji}</span></button></li>)}</ul>
+      <ul>{run.missed.slice(0, 8).map(m => <li key={m.id} className={`of-${m.script}`}><button onClick={() => say(m)}><b lang="ja">{m.char}</b><span>{m.romaji}</span></button></li>)}</ul>
     </div>}
 
     <div className="result-actions">

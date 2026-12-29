@@ -33,7 +33,7 @@ APP_URL=http://127.0.0.1:5173/ npm run test:ui   # avec le serveur de dev lancé
 
 ## Voix et polices
 
-Les voix sont pré-générées avec [VOICEVOX Nemo](https://voicevox.hiroshiba.jp/nemo/) (voix d'adultes, sans personnage) et rangées dans `public/voices`.
+La voix est pré-générée avec [VOICEVOX Nemo](https://voicevox.hiroshiba.jp/nemo/) (男声1, sans personnage) et rangée dans `public/voices`.
 Après un ajout de mot ou de trouvaille, lancer le moteur `voicevox_nemo_engine` sur le port 50121 (`ffmpeg` requis), puis
 `npm run build:voices`. Les accents corrigés à la main sont dans `ACCENTS`. Ensuite, changer `VOICE_CACHE` dans `src/conf.js` et `public/sw.js`.
 Les polices sont réduites aux caractères utiles par `npm run build:fonts` (`uv` requis).

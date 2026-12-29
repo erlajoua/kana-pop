@@ -4,18 +4,19 @@ import { promisify } from 'node:util';
 import { kana } from '../src/data/kana.js';
 import { words } from '../src/data/words.js';
 import { finds } from '../src/data/finds.js';
-import { VOICES } from '../src/conf.js';
+import { VOICE } from '../src/conf.js';
 
 const run = promisify(execFile);
+const SPEAKER = 10001;
 const ENGINE = process.env.VOICEVOX_URL || 'http://127.0.0.1:50121';
 const OUT = new URL('../public/voices/', import.meta.url);
 const PARALLEL = 6;
 const PROSODY = {
-  kana: { speedScale: 0.95, intonationScale: 1 },
-  word: { speedScale: 0.95, intonationScale: 1.05 },
-  find: { speedScale: 1, intonationScale: 1.05 }
+  kana: { speedScale: 0.95, intonationScale: 1, pitchScale: 0.05 },
+  word: { speedScale: 0.92, intonationScale: 1.05, pitchScale: 0.04 },
+  find: { speedScale: 0.95, intonationScale: 1.05, pitchScale: 0.04 }
 };
-const MIN_KANA_VOWEL = 0.27;
+const MIN_KANA_VOWEL = 0.32;
 const TARGET_RMS = 0.14;
 const PEAK_LIMIT = 0.94;
 const FRAME = 480;
@@ -51,8 +52,8 @@ async function post(path, body) {
   return response;
 }
 
-const query = async (text, speaker) =>
-  (await post(`/audio_query?speaker=${speaker}&text=${encodeURIComponent(text)}`)).json();
+const query = async text =>
+  (await post(`/audio_query?speaker=${SPEAKER}&text=${encodeURIComponent(text)}`)).json();
 const readingOf = q => flatten(longVowels(q.accent_phrases.flatMap(p => p.moras)));
 
 function gainOf(wav) {
@@ -70,22 +71,22 @@ function gainOf(wav) {
   return Math.min(TARGET_RMS / rms, PEAK_LIMIT / peak);
 }
 
-async function clip({ key, text, reading, kind }, speaker) {
-  let q = await query(text, speaker);
+async function clip({ key, text, reading, kind }) {
+  let q = await query(text);
   let fallback = false;
   if (reading && readingOf(q) !== flatten(reading)) {
-    q = await query(reading, speaker);
+    q = await query(reading);
     fallback = true;
     if (readingOf(q) !== flatten(reading)) console.warn(`lecture à vérifier : ${key} -> ${readingOf(q)}`);
   }
   if (ACCENTS[key]) {
     q.accent_phrases[0].accent = ACCENTS[key];
-    q.accent_phrases = await (await post(`/mora_data?speaker=${speaker}`, q.accent_phrases)).json();
+    q.accent_phrases = await (await post(`/mora_data?speaker=${SPEAKER}`, q.accent_phrases)).json();
   }
   if (kind === 'kana') {
     for (const mora of q.accent_phrases.flatMap(p => p.moras)) mora.vowel_length = Math.max(mora.vowel_length, MIN_KANA_VOWEL);
   }
-  const wav = Buffer.from(await (await post(`/synthesis?speaker=${speaker}`, {
+  const wav = Buffer.from(await (await post(`/synthesis?speaker=${SPEAKER}`, {
     ...q, ...PROSODY[kind], prePhonemeLength: 0.05, postPhonemeLength: 0.12, volumeScale: 1
   })).arrayBuffer());
   const mp3 = await new Promise((resolve, reject) => {
@@ -104,22 +105,20 @@ const jobs = [
 
 await run('ffmpeg', ['-version']);
 await mkdir(OUT, { recursive: true });
-for (const voice of VOICES) {
-  const clips = new Array(jobs.length);
-  let cursor = 0;
-  await Promise.all(Array.from({ length: PARALLEL }, async () => {
-    while (cursor < jobs.length) {
-      const i = cursor++;
-      clips[i] = await clip(jobs[i], voice.speaker);
-    }
-  }));
-  const index = {};
-  let offset = 0;
-  for (const { key, mp3 } of clips) {
-    index[key] = [offset, mp3.length];
-    offset += mp3.length;
+const clips = new Array(jobs.length);
+let cursor = 0;
+await Promise.all(Array.from({ length: PARALLEL }, async () => {
+  while (cursor < jobs.length) {
+    const i = cursor++;
+    clips[i] = await clip(jobs[i]);
   }
-  await writeFile(new URL(`${voice.id}.bin`, OUT), Buffer.concat(clips.map(c => c.mp3)));
-  await writeFile(new URL(`${voice.id}.json`, OUT), JSON.stringify(index));
-  console.log(`${voice.id} : ${clips.length} sons, ${(offset / 1024).toFixed(0)} Ko, lus en kana : ${clips.filter(c => c.fallback).map(c => c.key).join(' ')}`);
+}));
+const index = {};
+let offset = 0;
+for (const { key, mp3 } of clips) {
+  index[key] = [offset, mp3.length];
+  offset += mp3.length;
 }
+await writeFile(new URL(`${VOICE}.bin`, OUT), Buffer.concat(clips.map(c => c.mp3)));
+await writeFile(new URL(`${VOICE}.json`, OUT), JSON.stringify(index));
+console.log(`${clips.length} sons, ${(offset / 1024).toFixed(0)} Ko, lus en kana : ${clips.filter(c => c.fallback).map(c => c.key).join(' ')}`);
