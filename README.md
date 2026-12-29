@@ -7,6 +7,7 @@ chaque mot que tu sais lire allume la sienne pour de bon.
 - **Test éclair** : replace au bon endroit après une pause, sans refaire les stations.
 - **Spam** : blocs au choix, sans fin, depuis l'accueil.
 - **Consolider** : uniquement les kana fragiles.
+- **Phrases** : dix chapitres, du « bonjour » au restaurant. Règle, phrase mot à mot, puis exercices. La lecture reste écrite sous les kana inconnus.
 - **Défis** : six jeux à records, et trois missions toujours renouvelées.
 - **Ligne** : entraînement libre sur les stations choisies (reconnaître, écrire, mots).
 - **Couleurs** : rose pour les hiragana, bleu pour les katakana, partout.
@@ -27,15 +28,15 @@ APP_URL=http://127.0.0.1:5173/ npm run test:ui   # avec le serveur de dev lancé
 ## Organisation
 
 - `src/conf.js` : tous les réglages (intervalles, défis, missions, voix).
-- `src/data` : kana, mots, astuces, trouvailles.
+- `src/data` : kana, mots, phrases, astuces, trouvailles.
 - `src/core` : règles du jeu en fonctions pures, plus l'audio et la reconnaissance du dessin.
 - `src/ui` : les écrans.
 
 ## Voix et polices
 
 La voix est pré-générée avec [VOICEVOX Nemo](https://voicevox.hiroshiba.jp/nemo/) (男声1, sans personnage) et rangée dans `public/voices`.
-Après un ajout de mot ou de trouvaille, lancer le moteur `voicevox_nemo_engine` sur le port 50121 (`ffmpeg` requis), puis
-`npm run build:voices`. Les accents corrigés à la main sont dans `ACCENTS`. Ensuite, changer `VOICE_CACHE` dans `src/conf.js` et `public/sw.js`.
+Après un ajout de mot, de phrase ou de trouvaille, lancer le moteur `voicevox_nemo_engine` sur le port 50121 (`ffmpeg` requis), puis
+`npm run build:voices`. Les accents corrigés à la main sont dans `ACCENTS` et `PHRASE_ACCENTS`. Ensuite, changer `VOICE_CACHE` dans `src/conf.js` et `public/sw.js`.
 Les polices sont réduites aux caractères utiles par `npm run build:fonts` (`uv` requis).
 
 Crédit à conserver dans l'app : VOICEVOX Nemo.

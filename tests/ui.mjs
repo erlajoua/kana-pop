@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import { ARCADE, STORE_KEY, LEGACY_STORE_KEY } from '../src/conf.js';
 import { kana, kanaById } from '../src/data/kana.js';
+import { phraseById } from '../src/data/phrases.js';
 import { wordById, words } from '../src/data/words.js';
 
 const URL_APP = process.env.APP_URL || 'http://127.0.0.1:5173/';
@@ -168,6 +169,55 @@ for (let i = 0; i < 14; i++) {
 }
 await button('Arrêter').click();
 await button('Retour à la rue').click();
+
+const shot = async name => { if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${name}.png` }); };
+const fits = async where => assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${where} dépasse de l’écran`);
+await tab('Phrases');
+await shot('phrases');
+await button(/Apprendre mes premières phrases/).click();
+const talkKinds = new Set();
+let missedOnce = false;
+async function respondTalk() {
+  const [kind, id] = await play.evaluate(el => [el.dataset.kind, el.dataset.answerId]);
+  const phrase = phraseById.get(id);
+  if (!talkKinds.has(kind)) await shot(`talk-${kind}`);
+  talkKinds.add(kind);
+  await fits(kind);
+  if (kind === 'rule') return button('C’est parti').click();
+  if (kind === 'show') return button('C’est vu').click();
+  if (kind === 'build') {
+    for (const c of phrase.chunks) await page.locator('.chunk-choices button:not(:disabled)').evaluateAll((all, char) => all.find(b => b.firstChild.textContent === char).click(), c.char);
+    await page.locator('.play.is-right').waitFor();
+    await shot('talk-built');
+  } else if (!missedOnce) {
+    missedOnce = true;
+    await page.locator('.choices button').evaluateAll((all, fr) => all.find(b => b.textContent !== fr).click(), phrase.fr);
+    await page.locator('.play.is-wrong').waitFor();
+    await shot('talk-wrong');
+    return button('Continuer').click();
+  } else {
+    const wanted = kind === 'gap' ? null : phrase.fr;
+    const answers = await page.locator('.choices button').allTextContents();
+    const gap = kind === 'gap' && (await page.locator('.phrase .chunk').evaluateAll(all => all.findIndex(c => c.classList.contains('hole'))));
+    await page.locator('.choices button').nth(answers.indexOf(wanted ?? phrase.chunks[gap].char)).click();
+    await page.locator('.play.is-right').waitFor();
+  }
+  await page.waitForTimeout(350);
+  await page.locator('.play .score').click();
+  return page.waitForFunction(() => !document.querySelector('.play.is-right'), null, { timeout: 1000 });
+}
+for (let round = 0; round < 4; round++) {
+  for (let i = 0; i < 40 && await play.count(); i++) await respondTalk();
+  await page.locator('.result').waitFor();
+  if (round < 3) { await button('Session suivante').click(); await play.waitFor(); }
+}
+assert.deepEqual([...talkKinds].sort(), ['build', 'gap', 'listen', 'meaning', 'rule', 'show'], 'Tous les exercices de phrases sont passés');
+await shot('talk-result');
+await button('Retour aux phrases').click();
+assert.ok(Object.keys((await readStore()).phrases).length >= 9, 'Les phrases vues sont enregistrées');
+await page.locator('.chapters .cabinet').nth(8).click();
+await fits('Le chapitre ouvert');
+await shot('chapter');
 
 await tab('Ligne');
 await page.locator('.line button').first().click();

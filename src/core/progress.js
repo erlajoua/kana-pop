@@ -5,7 +5,7 @@ import { words, wordById } from '../data/words.js';
 export const emptyStore = () => ({
   script: 'both', sound: true, effects: true, draw: false,
   points: 0, days: 0, lastDay: '', lastPlayed: 0,
-  skills: {}, words: {}, finds: [], sinceFind: 0, records: {},
+  skills: {}, words: {}, phrases: {}, finds: [], sinceFind: 0, records: {},
   missions: [], missionsDone: 0, target: null, spam: { blocks: ['voyelles'], mode: 'quiz' }, welcomed: false, returning: false, combosTaught: false
 });
 

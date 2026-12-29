@@ -1,5 +1,5 @@
-const CACHE='kana-pop-v8';
-const VOICE_CACHE='kana-pop-voices-5';
+const CACHE='kana-pop-v9';
+const VOICE_CACHE='kana-pop-voices-6';
 const FONTS=['round-Medium','round-ExtraBold','round-Black','noto','dela','rocknroll','yusei','reggae','potta','kaisei'].map(f=>`/fonts/${f}.woff2`);
 const CORE=['/','/manifest.webmanifest','/icon.svg',...FONTS];
 const isStatic=path=>/^\/(fonts|assets)\//.test(path);

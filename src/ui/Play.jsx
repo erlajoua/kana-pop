@@ -13,17 +13,13 @@ import { effects } from '../core/effects.js';
 import { DrawChallenge } from './DrawChallenge.jsx';
 import { Family } from './Family.jsx';
 import { signFont } from './signs.js';
+import { SpeakerIcon } from './SpeakerIcon.jsx';
 
 const ASK = {
   read: 'Quel son ?', find: 'Quel kana ?', listen: 'Qu’as-tu entendu ?',
   wordRead: 'Comment ça se lit ?', meaning: 'Que veut dire ce mot ?', build: 'Écris ce mot',
   family: 'Quelle famille ?'
 };
-
-const SpeakerIcon = ({ on }) => <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-  <path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor" />
-  {on ? <path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11" /> : <path d="M16 9.5l5 5M21 9.5l-5 5" />}
-</svg>;
 
 const firstState = session => ({
   cards: session.cards || [], index: 0, scan: session.scan || null,

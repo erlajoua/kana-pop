@@ -7,21 +7,24 @@ import { drawFind } from './core/finds.js';
 import { progressMissions } from './core/missions.js';
 import { pick } from './core/random.js';
 import { applyScan, startScan } from './core/scan.js';
+import { buildTalk } from './core/talk.js';
 import { buildWave, freeCards } from './core/wave.js';
 import { units } from './data/kana.js';
 import { Challenges } from './ui/Challenges.jsx';
 import { Home } from './ui/Home.jsx';
 import { Line } from './ui/Line.jsx';
 import { Notebook } from './ui/Notebook.jsx';
+import { Phrases } from './ui/Phrases.jsx';
 import { Play } from './ui/Play.jsx';
 import { Result } from './ui/Result.jsx';
+import { Talk } from './ui/Talk.jsx';
 import { Welcome } from './ui/Welcome.jsx';
 import { WordSheet } from './ui/WordSheet.jsx';
 import { unlockAudio } from './core/audioContext.js';
 import { useStore } from './ui/useStore.js';
 import './styles.css';
 
-const NAV = [['home', 'Rue', 'まち'], ['challenges', 'Défis', 'ゲーム'], ['line', 'Ligne', 'えき'], ['notebook', 'Carnet', 'ノート']];
+const NAV = [['home', 'Rue', 'まち'], ['phrases', 'Phrases', 'はなす'], ['challenges', 'Défis', 'ゲーム'], ['line', 'Ligne', 'えき'], ['notebook', 'Carnet', 'ノート']];
 
 function App() {
   const [store, commit] = useStore();
@@ -37,7 +40,10 @@ function App() {
   const play = useCallback(next => { setSession({ ...next, key: Date.now() }); setView('play'); }, []);
   const goTo = useCallback(next => { hush(); setView(next); }, []);
   const scan = () => { commit({ welcomed: true }); play({ kind: 'scan', scan: startScan(store.script) }); };
-  const nextWave = () => play({ kind: 'wave', cards: buildWave(store, Date.now()).cards });
+  const nextWave = () => (session.kind === 'phrases'
+    ? play({ ...session, cards: buildTalk(store, session.chapterId, Date.now()) })
+    : play({ kind: 'wave', cards: buildWave(store, Date.now()).cards }));
+  const homeOf = kind => (kind === 'phrases' ? 'phrases' : 'home');
   const surprise = () => play({ kind: 'arcade', game: pick(ARCADE.filter(g => isArcadeOpen(g, store))) });
   const again = () => (session.kind === 'free'
     ? play({ ...session, cards: freeCards(store, session.unitIds, units, session.mode) })
@@ -49,7 +55,7 @@ function App() {
       setView('home');
       return;
     }
-    if (run.answered < MIN_ANSWERS_FOR_RESULT && session.kind !== 'arcade') { setView('home'); return; }
+    if (run.answered < MIN_ANSWERS_FOR_RESULT && session.kind !== 'arcade') { setView(homeOf(session.kind)); return; }
     const isArcade = session.kind === 'arcade';
     const previousBest = store.records[session.game?.id] || 0;
     const record = isArcade && run.points > previousBest;
@@ -75,8 +81,10 @@ function App() {
       {view === 'challenges' && <Challenges store={store} onPlay={play} />}
       {view === 'line' && <Line store={store} commit={commit} onPlay={play} onScan={scan} />}
       {view === 'notebook' && <Notebook store={store} commit={commit} onPickWord={setWord} />}
-      {view === 'play' && <Play key={session.key} store={store} commit={commit} session={session} onEnd={finish} />}
-      {view === 'result' && <Result key={session.key} store={store} result={result} onAgain={again} onNext={nextWave} onHome={() => goTo('home')} />}
+      {view === 'phrases' && <Phrases store={store} onPlay={play} />}
+      {view === 'play' && session.kind === 'phrases' && <Talk key={session.key} store={store} commit={commit} session={session} onEnd={finish} />}
+      {view === 'play' && session.kind !== 'phrases' && <Play key={session.key} store={store} commit={commit} session={session} onEnd={finish} />}
+      {view === 'result' && <Result key={session.key} store={store} result={result} onAgain={again} onNext={nextWave} onHome={() => goTo(homeOf(session.kind))} />}
     </main>
     {tabbed && <nav aria-label="Navigation">{NAV.map(([id, name, glyph]) => <button key={id} aria-current={view === id ? 'page' : undefined} onClick={() => goTo(id)}>
       <b lang="ja" aria-hidden="true">{glyph}</b>{name}</button>)}</nav>}

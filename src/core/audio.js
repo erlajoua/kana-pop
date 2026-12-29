@@ -13,7 +13,7 @@ let pack = null;
 
 const isApple = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const keepsPlayingOnSilent = !isApple || 'audioSession' in navigator;
-const keyOf = thing => (/^[wf]-/.test(thing.id) ? thing.id : thing.romaji);
+const keyOf = thing => (/^[wfp]-/.test(thing.id) ? thing.id : thing.romaji);
 
 async function fetchVoiceFile(path) {
   const cache = 'caches' in window ? await caches.open(VOICE_CACHE).catch(() => null) : null;

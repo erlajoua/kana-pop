@@ -109,7 +109,7 @@ main{padding-bottom:calc(92px + env(safe-area-inset-bottom))}
 .missions i b{display:block;height:100%;background:var(--lamp);transition:width .4s}
 .street-total{font-size:14px;color:var(--muted);padding-bottom:8px}
 
-nav{position:fixed;z-index:5;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:520px;display:grid;grid-template-columns:repeat(4,1fr);background:var(--ink);padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
+nav{position:fixed;z-index:5;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:520px;display:grid;grid-template-columns:repeat(5,1fr);background:var(--ink);padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
 nav button{display:grid;justify-items:center;color:#aab6d2;font-size:13px;font-weight:800;padding:6px 0;border-radius:10px;min-height:52px}
 nav b{font-size:17px;line-height:1.4;font-weight:900}
 nav [aria-current]{color:var(--lamp)}
@@ -251,6 +251,37 @@ nav [aria-current]{color:var(--lamp)}
 .is-ask .draw+.verdict{pointer-events:none}
 .draw-actions{min-height:56px;display:flex;gap:6px;width:100%;justify-content:space-between}
 .draw-actions .plain{font-size:15px;padding:13px 8px}
+
+.phrase{display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-start;gap:8px 7px}
+.chunk{display:grid;justify-items:center;align-content:start;gap:2px;max-width:100%}
+.chunk b{font:900 27px/1.2 'Noto Sans JP',sans-serif;border-bottom:5px solid var(--family);padding-bottom:2px}
+.chunk.particle b{border-color:var(--lamp-deep)}.chunk.hole b{color:var(--shu)}
+.chunk i{font-style:normal;font-weight:800;font-size:15px}.chunk small{font-size:14px;color:var(--muted);max-width:92px;line-height:1.2}
+.phrase-box{width:100%;max-width:420px;min-height:120px;padding:18px 12px;border-radius:14px;background:#d9dfe6;color:var(--ink);border:6px solid #0a1125;box-shadow:0 0 0 2px #3c4b7a;display:grid;place-items:center;text-align:center}
+.phrase-box.on{background:#fff6cf;box-shadow:0 0 0 2px #ffe9a6,0 0 40px #ffc62b77}
+.phrase-box svg{width:56px;height:56px}
+.phrase-fr{font-weight:900;font-size:24px;line-height:1.2;text-align:center;text-wrap:balance}
+.talk-sign{background:var(--shu);color:#fff;border-radius:6px;padding:10px 18px;font:34px/1.15 'Dela Gothic One','M PLUS Rounded 1c',sans-serif}
+.rule h1{text-align:center}.rule .intro-tip{min-height:0;margin-bottom:10px}
+.choices.long{grid-template-columns:1fr}.choices.long button{min-height:54px}
+.phrase-line{width:100%;max-width:420px;min-height:76px;padding:10px;border-radius:12px;border:2px dashed #5a6a9c;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px;color:#c9d3ea}
+.chunk-choices{width:100%;max-width:420px;display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
+.chunk-tile{background:#fff;color:var(--ink);border-radius:10px;min-height:52px;min-width:52px;padding:8px 13px;font:900 22px/1.2 'Noto Sans JP',sans-serif;box-shadow:0 4px 0 #8f9dbd;display:grid;place-content:center;justify-items:center}
+.chunk-tile i{font:800 14px/1.2 'M PLUS Rounded 1c',sans-serif;color:var(--muted)}
+.chunk-choices .chunk-tile:disabled{opacity:.25}
+.is-right .phrase-line .chunk-tile{background:var(--lamp);box-shadow:0 4px 0 var(--lamp-deep)}
+.is-wrong .phrase-line .chunk-tile{background:var(--shu);color:#fff;box-shadow:0 4px 0 #9d2414}
+.talk .verdict{min-height:70px}
+.chapters{display:grid;gap:12px}
+.chapters .cabinet{width:100%;min-height:104px}
+.chapters .cabinet-sign{font-size:19px;letter-spacing:0;padding:8px 0}
+.chapters .here .cabinet{box-shadow:0 0 0 3px var(--lamp)}
+.chapters [aria-expanded=true]{border-radius:10px 10px 0 0}
+.chapter-open{background:#fff;border-radius:0 0 12px 12px;padding:16px 14px 8px;display:grid;gap:14px}
+.chapter-open li{border-top:1px solid var(--rule)}
+.chapter-open li button{width:100%;padding:12px 0;display:grid;gap:6px;text-align:left}
+.chapter-open .phrase{justify-content:flex-start}.chapter-open .chunk b{font-size:20px;border-bottom-width:3px}
+.chapter-open li button>span:last-child{font-weight:800}
 
 .result{display:grid;gap:20px;align-content:start;padding-top:calc(40px + env(safe-area-inset-top))}
 .result h1{font-size:36px}

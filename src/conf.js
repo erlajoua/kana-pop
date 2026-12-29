@@ -31,7 +31,9 @@ export const POINTS = { correct: 10, wrong: 0, maxMultiplier: 5, comboStep: 5 };
 export const FIND_CHANCE = 0.3;
 export const FIND_GUARANTEED_AFTER = 4;
 
-export const REVEAL_MS = { known: 1200, fragile: 2200, combo: 2800, word: 2600, scan: 500, arcadeRight: 600, arcadeWrong: 2400 };
+export const REVEAL_MS = { known: 1200, fragile: 2200, combo: 2800, word: 2600, phrase: 3600, scan: 500, arcadeRight: 600, arcadeWrong: 2400 };
+export const TALK = { newPhrases: 3, reviewsWithNew: 3, reviewsAlone: 8, buildDecoys: 2 };
+export const PARTICLE_CHOICES = ['を', 'に', 'で', 'の'];
 export const SKIP_GUARD_MS = 300;
 export const CHOICE_COUNT = 4;
 export const BUILD_DECOYS = 3;
@@ -80,4 +82,4 @@ export const SPELL_GAP = 0.09;
 export const SPELL_PAUSE = 0.28;
 export const ONSET_THRESHOLD = 0.008;
 export const ONSET_LEAD = 0.012;
-export const VOICE_CACHE = 'kana-pop-voices-5';
+export const VOICE_CACHE = 'kana-pop-voices-6';

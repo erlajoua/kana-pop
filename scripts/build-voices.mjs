@@ -3,6 +3,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { promisify } from 'node:util';
 import { kana } from '../src/data/kana.js';
 import { words } from '../src/data/words.js';
+import { phrases } from '../src/data/phrases.js';
 import { finds } from '../src/data/finds.js';
 import { VOICE } from '../src/conf.js';
 
@@ -14,6 +15,7 @@ const PARALLEL = 6;
 const PROSODY = {
   kana: { speedScale: 0.95, intonationScale: 1, pitchScale: 0.05 },
   word: { speedScale: 0.92, intonationScale: 1.05, pitchScale: 0.04 },
+  phrase: { speedScale: 0.9, intonationScale: 1.05, pitchScale: 0.04 },
   find: { speedScale: 0.95, intonationScale: 1.05, pitchScale: 0.04 }
 };
 const MIN_KANA_VOWEL = 0.32;
@@ -22,6 +24,10 @@ const PEAK_LIMIT = 0.94;
 const FRAME = 480;
 const WAV_HEADER = 44;
 const ACCENTS = { 'w-おかし': 2, 'w-にほん': 2, 'w-おべんとう': 5, 'w-ジャケット': 2, 'w-いっぱい': 4 };
+const PHRASE_ACCENTS = {
+  'p-わたしはフランスじんです': [1, 5], 'p-ともだちはにほんじんです': [1, 4], 'p-きょうはやすみです': [1, 3],
+  'p-おさけをのみません': [0, 4], 'p-おかいけいをおねがいします': [0, 6]
+};
 const SPOKEN_AS = { 'ヲ': 'オ', 'ヂ': 'ジ', 'ヅ': 'ズ' };
 
 const toKatakana = text => text.replace(/[ぁ-ん]/g, c => String.fromCharCode(c.charCodeAt(0) + 0x60));
@@ -79,8 +85,9 @@ async function clip({ key, text, reading, kind }) {
     fallback = true;
     if (readingOf(q) !== flatten(reading)) console.warn(`lecture à vérifier : ${key} -> ${readingOf(q)}`);
   }
-  if (ACCENTS[key]) {
-    q.accent_phrases[0].accent = ACCENTS[key];
+  const [group, accent] = PHRASE_ACCENTS[key] || [0, ACCENTS[key]];
+  if (accent) {
+    q.accent_phrases[group].accent = accent;
     q.accent_phrases = await (await post(`/mora_data?speaker=${SPEAKER}`, q.accent_phrases)).json();
   }
   if (kind === 'kana') {
@@ -100,6 +107,7 @@ async function clip({ key, text, reading, kind }) {
 const jobs = [
   ...kana.filter(k => k.script === 'katakana').map(k => ({ key: k.romaji, text: SPOKEN_AS[k.char] || k.char, kind: 'kana' })),
   ...words.map(w => ({ key: w.id, text: w.kanji || w.char, reading: w.romaji === 'konnichiwa' || w.romaji === 'konbanwa' ? '' : w.char, kind: 'word' })),
+  ...phrases.map(p => ({ key: p.id, text: p.written, reading: p.spoken, kind: 'phrase' })),
   ...finds.map(f => ({ key: f.id, text: f.char, reading: f.char, kind: 'find' }))
 ].filter((job, i, all) => all.findIndex(other => other.key === job.key) === i);
 
