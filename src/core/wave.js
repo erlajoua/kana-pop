@@ -1,7 +1,8 @@
-import { WAVE, COMEBACK_AFTER, COMEBACK_MIN_KANA, COMEBACK_REVIEWS } from '../conf.js';
+import { FREE, WAVE, COMEBACK_AFTER, COMEBACK_MIN_KANA, COMEBACK_REVIEWS } from '../conf.js';
 import {
   currentUnit, dueKana, fragileKana, inScript, isLit, isSeen, levelOf, readableWords, seenKana
 } from './progress.js';
+import { kanaById } from '../data/kana.js';
 import { words } from '../data/words.js';
 import { kanaCard, wordCard } from './cards.js';
 import { shuffle } from './random.js';
@@ -33,6 +34,17 @@ function pickWords(store, fresh, now, rng) {
   return { unlit: unlit.slice(0, WAVE.newWords), due: due.slice(0, WAVE.dueWords), pool: candidates };
 }
 
+function lessonCards(fresh, reviewCards, [first, second = first], pool, rng) {
+  const cards = [];
+  fresh.forEach((k, i) => {
+    cards.push(kanaCard('intro', k, pool, rng), kanaCard(first, k, pool, rng));
+    if (i > 0) cards.push(kanaCard(second, fresh[i - 1], pool, rng));
+    cards.push(...reviewCards.splice(0, 1));
+  });
+  if (fresh.length) cards.push(kanaCard(second, fresh.at(-1), pool, rng));
+  return cards;
+}
+
 export function buildWave(store, now, rng = Math.random, { basics = false } = {}) {
   const comeback = isComeback(store, now);
   const unit = currentUnit(store);
@@ -45,12 +57,7 @@ export function buildWave(store, now, rng = Math.random, { basics = false } = {}
   const reviewCards = reviews.map((k, i) => kanaCard(kindFor(k, i, kinds), k, pool, rng));
 
   const cards = reviewCards.splice(0, fresh.length ? 1 : 2);
-  fresh.forEach((k, i) => {
-    cards.push(kanaCard('intro', k, pool, rng), kanaCard('read', k, pool, rng));
-    if (i > 0) cards.push(kanaCard('find', fresh[i - 1], pool, rng));
-    cards.push(...reviewCards.splice(0, 1));
-  });
-  if (fresh.length) cards.push(kanaCard('find', fresh.at(-1), pool, rng));
+  cards.push(...lessonCards(fresh, reviewCards, ['read', 'find'], pool, rng));
 
   const picked = basics ? { unlit: [], due: [], pool: [] } : pickWords(store, fresh, now, rng);
   const meanings = [];
@@ -65,18 +72,38 @@ export function buildWave(store, now, rng = Math.random, { basics = false } = {}
   return { kind: basics ? 'basics' : 'wave', comeback, cards, fresh, reviews, newWords: picked.unlit };
 }
 
+function freeWordCards(store, pool, rng) {
+  const ids = new Set(pool.map(k => k.id));
+  const list = words.filter(w => w.kanaIds.every(id => ids.has(id)));
+  const unseen = w => w.kanaIds.filter(id => !isSeen(store, id));
+  const ordered = shuffle(list, rng).sort((a, b) => new Set(unseen(a)).size - new Set(unseen(b)).size);
+  const shown = new Set();
+  const cards = [];
+  let count = 0;
+  for (const word of ordered) {
+    const fresh = [...new Set(unseen(word))].filter(id => !shown.has(id));
+    if (count === FREE.words || (count && shown.size + fresh.length > FREE.newKana)) break;
+    fresh.forEach(id => {
+      shown.add(id);
+      cards.push(kanaCard('intro', kanaById.get(id), pool, rng), kanaCard('read', kanaById.get(id), pool, rng));
+    });
+    cards.push(wordCard('wordRead', word, list, rng), wordCard('meaning', word, list, rng));
+    count += 1;
+  }
+  return cards;
+}
+
 export function freeCards(store, unitIds, unitList, mode, rng = Math.random) {
   const pool = unitList.filter(u => unitIds.includes(u.id)).flatMap(u => u.kana);
-  if (mode === 'words') {
-    const ids = new Set(pool.map(k => k.id));
-    const list = words.filter(w => w.kanaIds.every(id => ids.has(id)));
-    return shuffle(list, rng).slice(0, 10).flatMap(w => [
-      wordCard('wordRead', w, list, rng), wordCard('meaning', w, list, rng)
-    ]);
-  }
+  if (mode === 'words') return freeWordCards(store, pool, rng);
   const kinds = { quiz: ['read', 'find'], draw: ['draw'], mixed: ['read', 'draw', 'find'] }[mode];
-  const weakFirst = shuffle(pool, rng).sort((a, b) => levelOf(store, a.id) - levelOf(store, b.id));
-  return shuffle(weakFirst.slice(0, 20), rng).map((k, i) => kanaCard(kinds[i % kinds.length], k, pool, rng));
+  const fresh = pool.filter(k => !isSeen(store, k.id)).slice(0, FREE.newKana);
+  const seen = pool.filter(k => isSeen(store, k.id));
+  const weakFirst = shuffle(seen, rng).sort((a, b) => levelOf(store, a.id) - levelOf(store, b.id));
+  const choices = [...seen, ...fresh];
+  const reviews = shuffle(weakFirst.slice(0, FREE.cards), rng).map((k, i) => kanaCard(kinds[i % kinds.length], k, choices, rng));
+  const lesson = lessonCards(fresh, reviews, kinds, choices, rng);
+  return [...lesson, ...reviews];
 }
 
 export function requeue(cards, index, store, rng = Math.random) {

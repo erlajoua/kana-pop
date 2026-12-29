@@ -5,7 +5,7 @@ import { soon } from './progress.js';
 import { shuffle } from './random.js';
 
 export const startScan = (script, rng = Math.random) => {
-  const queue = unitsForScript(script).map(u => u.id);
+  const queue = unitsForScript(script).filter(u => u.group !== 'combo').map(u => u.id);
   return { queue, unitId: queue[0], order: shuffle(unitById.get(queue[0]).kana, rng), asked: [], failed: 0, results: [] };
 };
 

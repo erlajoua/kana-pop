@@ -145,6 +145,25 @@ await button('Arrêter').click();
 await button('Retour à la rue').click();
 assert.deepEqual((await readStore()).spam.blocks, ['voyelles', 'k-s'], 'La sélection est retenue');
 
+const guessedStore = await readStore();
+await page.evaluate(([key, value]) => localStorage.setItem(key, JSON.stringify(value)),
+  [STORE_KEY, { ...guessedStore, combosTaught: false, skills: { ...guessedStore.skills, 'h-きゃ': { s: 1, due: 0 } }, spam: { blocks: ['combo'], mode: 'quiz' } }]);
+await page.reload();
+await button('Spammer la sélection ∞').click();
+const comboSeen = new Set();
+for (let i = 0; i < 14; i++) {
+  const { kind, id } = await current();
+  if (kind === 'intro') {
+    assert.equal(await page.locator('.combo-sum button').count(), 3, `${id} : la combinaison est décomposée`);
+    if (process.env.SHOT && id === 'h-きょ') await page.screenshot({ path: process.env.SHOT });
+    comboSeen.add(id);
+  } else assert.ok(comboSeen.has(id), `${id} demandé avant sa leçon`);
+  await respond();
+  await waitNext();
+}
+await button('Arrêter').click();
+await button('Retour à la rue').click();
+
 await tab('Ligne');
 await page.locator('.line button').first().click();
 for (const [mode, kind] of [['Reconnaître', /read|find/], ['Mots', /wordRead/], ['Écrire', /draw/]]) {

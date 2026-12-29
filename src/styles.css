@@ -232,6 +232,9 @@ nav [aria-current]{color:var(--lamp)}
 .verdict small{font-size:15px;color:#d5dcef}
 .verdict .primary{width:100%}
 .intro{display:grid;justify-items:center;gap:14px;width:100%;max-width:420px}
+.combo-sum{display:flex;align-items:center;gap:10px}
+.combo-sum button{display:grid;justify-items:center;gap:4px;min-width:72px;padding:10px 12px;border-radius:12px;background:#fff;color:var(--ink)}
+.combo-sum b{font-size:28px;line-height:1.1}.combo-sum span{font-size:15px;font-weight:700}.combo-sum i{font-style:normal;font-weight:900;font-size:24px}
 .intro-sound{font-weight:900;font-size:44px;line-height:1;color:var(--lamp)}
 .intro-tip{font-size:18px;text-align:center;min-height:80px;max-width:32ch}
 .draw{width:100%;max-width:420px;display:grid;gap:12px;justify-items:center}

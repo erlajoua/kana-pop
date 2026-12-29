@@ -7,7 +7,7 @@ import { arcadeCard, cardSeconds, multiplier, pointsFor } from '../core/arcade.j
 import { freeCards, requeue } from '../core/wave.js';
 import { answerScan, scanCard } from '../core/scan.js';
 import { progressMissions } from '../core/missions.js';
-import { units } from '../data/kana.js';
+import { comboParts, units } from '../data/kana.js';
 import { markHints, mnemonicOf } from '../data/mnemonics.js';
 import { hush, prepare, say, spell } from '../core/audio.js';
 import { effects } from '../core/effects.js';
@@ -179,6 +179,7 @@ export function Play({ store, commit, session, onEnd }) {
     return () => window.removeEventListener('keydown', onKey);
   });
 
+  const combo = card.kind === 'intro' && card.kana.group === 'combo' ? comboParts(card.kana) : null;
   const answeredWell = status === 'right';
   const face = card.kind === 'find' ? card.kana.romaji : subject.char;
   const marks = useMemo(() => [...new Set((card.word?.tokens || []).map(t => t.mark).filter(Boolean))], [card]);
@@ -209,8 +210,13 @@ export function Play({ store, commit, session, onEnd }) {
     {isScan && <p className="scan-note">Réponds vite. Si tu hésites, passe.</p>}
 
     {card.kind === 'intro' && <div className="intro">
-      <p className="ask">Nouveau kana</p>
-      <button className={`lightbox on of-${script}`} onClick={speak}><span className="face xl" lang="ja">{card.kana.char}</span><Family script={script} /></button>
+      <p className="ask">{combo ? 'Nouvelle combinaison' : 'Nouveau kana'}</p>
+      <button className={`lightbox on of-${script}`} onClick={speak}><span className={`face ${combo ? 'lg' : 'xl'}`} lang="ja">{card.kana.char}</span><Family script={script} /></button>
+      {combo && <div className="combo-sum" lang="ja">
+        <button onClick={() => say(combo.big)}><b>{combo.big.char}</b><span>{combo.big.romaji}</span></button><i>+</i>
+        <button onClick={() => say(combo.full)}><b>{combo.small}</b><span>{combo.full.romaji}</span></button><i>=</i>
+        <button onClick={speak}><b>{card.kana.char}</b><span>{card.kana.romaji}</span></button>
+      </div>}
       <p className="intro-sound">{card.kana.romaji}</p>
       <p className="intro-tip">{mnemonicOf(card.kana)}</p>
       <p className={`twin of-${script === 'hiragana' ? 'katakana' : 'hiragana'}`}>Même son en {script === 'hiragana' ? 'katakana' : 'hiragana'} : <b lang="ja">{card.kana.pair}</b></p>

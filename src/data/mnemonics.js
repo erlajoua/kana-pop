@@ -1,4 +1,4 @@
-import { kanaById } from './kana.js';
+import { comboParts, kanaById } from './kana.js';
 
 const written = {
   あ: 'Une croix, puis une boucle : un « a » qui fait un nœud.',
@@ -99,8 +99,8 @@ const written = {
 export function mnemonicOf(kana) {
   if (written[kana.char]) return written[kana.char];
   if (kana.group === 'combo') {
-    const [big, small] = [...kana.char];
-    return `${big} suivi d’un petit ${small}. Les deux se lisent d’un seul coup : « ${kana.romaji} ».`;
+    const { big, small, full } = comboParts(kana);
+    return `${big.char} « ${big.romaji} » + petit ${small} « ${full.romaji} » : le « i » saute, on dit « ${kana.romaji} » d’un seul coup.`;
   }
   const base = kana.char.normalize('NFD')[0];
   const from = kanaById.get(`${kana.script[0]}-${base}`);

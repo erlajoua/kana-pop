@@ -80,4 +80,9 @@ export const blocks = [
   { id: 'voiced', label: 'Sons voisés', sample: ['がざば', 'ガザバ'], rows: ['ga', 'za', 'da', 'ba', 'pa'] },
   { id: 'combo', label: 'Combinaisons', sample: ['きゃしゅ', 'キャシュ'], rows: ['kya', 'nya', 'gya', 'bya'] }
 ];
+export const comboParts = combo => {
+  const [big, small] = [...combo.char];
+  const full = String.fromCharCode(small.charCodeAt(0) + 1);
+  return { big: kanaById.get(`${combo.script[0]}-${big}`), small, full: kanaById.get(`${combo.script[0]}-${full}`) };
+};
 export const unitsOfBlock = (block, script) => unitsForScript(script).filter(u => block.rows.includes(u.id.slice(2)));

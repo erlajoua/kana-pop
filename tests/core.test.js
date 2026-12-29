@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { ARCADE, DAY, KNOWN_LEVEL, MISSION_SLOTS, TWIN_SHAPES } from '../src/conf.js';
-import { kana, unitById, units } from '../src/data/kana.js';
+import { comboParts, kana, unitById, units } from '../src/data/kana.js';
 import { words } from '../src/data/words.js';
 import {
-  applyAnswer, currentUnit, emptyStore, grade, introduce, isKnown, isLit, markUnitsKnown, migrateLegacy, touchDay
+  applyAnswer, currentUnit, emptyStore, forgetGuessedCombos, grade, introduce, isKnown, isLit, markUnitsKnown, migrateLegacy, touchDay
 } from '../src/core/progress.js';
 import { buildWave, freeCards, requeue } from '../src/core/wave.js';
 import { kanaCard, wordCard } from '../src/core/cards.js';
@@ -83,6 +83,28 @@ for (const mode of ['quiz', 'draw', 'mixed', 'words']) {
   assert.ok(cards.length, `Mode libre ${mode} vide`);
   cards.forEach(checkChoices);
 }
+
+const combos = kana.filter(k => k.group === 'combo');
+for (const k of combos) assert.ok(comboParts(k).big.romaji.endsWith('i') && comboParts(k).full.romaji.startsWith('y'), `${k.char} mal décomposé`);
+const comboUnits = units.filter(u => u.group === 'combo').map(u => u.id);
+for (const mode of ['quiz', 'draw', 'mixed', 'words']) {
+  let learner = known;
+  for (let round = 0; round < 40; round++) {
+    const cards = freeCards(learner, mode === 'words' ? units.map(u => u.id) : comboUnits, units, mode, rng);
+    assert.ok(cards.length);
+    for (const card of cards) {
+      checkChoices(card);
+      if (card.kind === 'intro') { learner = introduce(learner, card.kana.id, NOW); continue; }
+      for (const id of card.word?.kanaIds || [card.kana.id]) assert.ok(learner.skills[id], `${id} demandé sans leçon en mode ${mode}`);
+      learner = applyAnswer(learner, card, true, NOW).store;
+    }
+  }
+  if (mode !== 'words') assert.ok(combos.every(k => learner.skills[k.id]), `Toutes les combinaisons finissent par arriver en ${mode}`);
+}
+const guessed = forgetGuessedCombos({ ...known, skills: { ...known.skills, 'h-しょ': { s: 2, due: 0 }, 'h-きゃ': { s: 5, due: 0 } } });
+assert.ok(!guessed.skills['h-しょ'] && guessed.skills['h-きゃ'] && guessed.skills['h-あ'], 'Seules les combinaisons devinées sont à réapprendre');
+assert.equal(forgetGuessedCombos({ ...guessed, skills: { 'h-しょ': { s: 1, due: 0 } } }).skills['h-しょ'].s, 1, 'Une seule remise à zéro');
+assert.ok(startScan('both', rng).queue.every(id => unitById.get(id).group !== 'combo'), 'Le test éclair ne fait pas deviner les combinaisons');
 
 for (const game of ARCADE) {
   assert.equal(isArcadeOpen(game, emptyStore()), !game.needsWords);

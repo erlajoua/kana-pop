@@ -19,6 +19,8 @@ export const WAVE = {
   retryGap: 3,
   maxRetries: 2
 };
+export const FREE = { cards: 20, words: 10, newKana: 3 };
+export const GUESSED_COMBO_MAX_LEVEL = 3;
 export const COMEBACK_AFTER = 3 * DAY;
 export const COMEBACK_MIN_KANA = 8;
 export const COMEBACK_REVIEWS = 14;

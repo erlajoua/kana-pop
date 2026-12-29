@@ -1,4 +1,4 @@
-import { INTERVALS, KNOWN_LEVEL, MAX_LEVEL, DAY, HOUR } from '../conf.js';
+import { GUESSED_COMBO_MAX_LEVEL, INTERVALS, KNOWN_LEVEL, MAX_LEVEL, DAY, HOUR } from '../conf.js';
 import { kanaById, unitById, unitsForScript } from '../data/kana.js';
 import { words, wordById } from '../data/words.js';
 
@@ -6,7 +6,7 @@ export const emptyStore = () => ({
   script: 'both', sound: true, effects: true, draw: false,
   points: 0, days: 0, lastDay: '', lastPlayed: 0,
   skills: {}, words: {}, finds: [], sinceFind: 0, records: {},
-  missions: [], missionsDone: 0, target: null, spam: { blocks: ['voyelles'], mode: 'quiz' }, welcomed: false, returning: false
+  missions: [], missionsDone: 0, target: null, spam: { blocks: ['voyelles'], mode: 'quiz' }, welcomed: false, returning: false, combosTaught: false
 });
 
 export const localDay = now => {
@@ -28,6 +28,13 @@ export function migrateLegacy(legacy, now) {
   }
   store.returning = Object.keys(store.skills).length > 0;
   return store;
+}
+
+export function forgetGuessedCombos(store) {
+  if (store.combosTaught) return store;
+  const kept = Object.entries(store.skills)
+    .filter(([id, skill]) => kanaById.get(id)?.group !== 'combo' || skill.s > GUESSED_COMBO_MAX_LEVEL);
+  return { ...store, skills: Object.fromEntries(kept), combosTaught: true };
 }
 
 export function grade(entry, ok, now, { gentle = false } = {}) {
