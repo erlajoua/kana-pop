@@ -31,9 +31,8 @@ export const POINTS = { correct: 10, wrong: 0, maxMultiplier: 5, comboStep: 5 };
 export const FIND_CHANCE = 0.3;
 export const FIND_GUARANTEED_AFTER = 4;
 
-export const AUTO_NEXT_MS = 650;
-export const AUTO_NEXT_WORD_MS = 1300;
-export const AUTO_NEXT_ARCADE_MS = 260;
+export const REVEAL_MS = { known: 1200, fragile: 2200, combo: 2800, word: 2600, scan: 500, arcadeRight: 600, arcadeWrong: 2400 };
+export const SKIP_GUARD_MS = 300;
 export const CHOICE_COUNT = 4;
 export const BUILD_DECOYS = 3;
 
@@ -66,7 +65,6 @@ export const MISSIONS = [
 ];
 export const MISSION_SLOTS = 3;
 export const MISSION_REWARD = 50;
-export const ARCADE_REVEAL_MS = 1100;
 export const TICK_MS = 100;
 export const FREE_MODES = [
   { id: 'quiz', name: 'Reconnaître' }, { id: 'draw', name: 'Écrire' }, { id: 'mixed', name: 'Les deux' }, { id: 'words', name: 'Mots' }

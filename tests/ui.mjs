@@ -127,7 +127,7 @@ for (const game of ARCADE) {
       if (game.id === 'signs') {
         assert.equal((await page.locator('.slots.expected span').allTextContents()).join(''), word.char, 'La bonne réponse est montrée à part');
         assert.notEqual((await page.locator('.slots.yours button').allTextContents()).join(''), word.char, 'Ce que j’ai tapé reste affiché');
-      } await page.waitForTimeout(1300);
+      } await waitNext();
     }
   } else await button('Arrêter').click();
   await page.getByText('Record battu').waitFor();
@@ -155,11 +155,16 @@ for (let i = 0; i < 14; i++) {
   const { kind, id } = await current();
   if (kind === 'intro') {
     assert.equal(await page.locator('.combo-sum button').count(), 3, `${id} : la combinaison est décomposée`);
-    if (process.env.SHOT && id === 'h-きょ') await page.screenshot({ path: process.env.SHOT });
     comboSeen.add(id);
   } else assert.ok(comboSeen.has(id), `${id} demandé avant sa leçon`);
   await respond();
-  await waitNext();
+  if (kind !== 'intro') {
+    await page.waitForTimeout(1500);
+    assert.ok(await page.locator('.play.is-right').count(), 'La réponse reste affichée le temps de la lire');
+    if (process.env.SHOT && id === 'h-きょ') await page.screenshot({ path: process.env.SHOT });
+    await page.locator('.verdict').click();
+    await page.waitForFunction(() => document.querySelector('.play.is-ask'), null, { timeout: 400 });
+  }
 }
 await button('Arrêter').click();
 await button('Retour à la rue').click();

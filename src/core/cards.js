@@ -1,4 +1,4 @@
-import { BUILD_DECOYS, CHOICE_COUNT } from '../conf.js';
+import { BUILD_DECOYS, CHOICE_COUNT, REVEAL_MS } from '../conf.js';
 import { kana, unitOfKana, unitsForScript } from '../data/kana.js';
 import { romanize, words } from '../data/words.js';
 import { pick, shuffle } from './random.js';
@@ -68,4 +68,13 @@ export function wordCard(kind, word, pool, rng = Math.random) {
   const decoys = shuffle(kana.filter(k => k.script === word.script && k.group === 'base' && !own.includes(k.char)), rng)
     .slice(0, BUILD_DECOYS).map(k => k.char);
   return { ...card, answer: word.char, choices: shuffle([...own, ...decoys], rng) };
+}
+
+export function revealTime(card, status, { isArcade, isScan, isFragile }) {
+  if (isScan) return REVEAL_MS.scan;
+  if (isArcade) return status === 'wrong' ? REVEAL_MS.arcadeWrong : REVEAL_MS.arcadeRight;
+  if (status === 'wrong') return null;
+  if (card.word) return REVEAL_MS.word;
+  if (!isFragile) return REVEAL_MS.known;
+  return card.kana.group === 'combo' ? REVEAL_MS.combo : REVEAL_MS.fragile;
 }

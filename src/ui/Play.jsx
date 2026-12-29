@@ -1,9 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import {
-  FAMILIES, ARCADE_REVEAL_MS, AUTO_NEXT_ARCADE_MS, AUTO_NEXT_MS, AUTO_NEXT_WORD_MS, TICK_MS
-} from '../conf.js';
-import { applyAnswer, introduce, touchDay } from '../core/progress.js';
+import { FAMILIES, KNOWN_LEVEL, SKIP_GUARD_MS, TICK_MS } from '../conf.js';
+import { applyAnswer, introduce, levelOf, touchDay } from '../core/progress.js';
 import { arcadeCard, cardSeconds, multiplier, pointsFor } from '../core/arcade.js';
+import { revealTime } from '../core/cards.js';
 import { freeCards, requeue } from '../core/wave.js';
 import { answerScan, scanCard } from '../core/scan.js';
 import { progressMissions } from '../core/missions.js';
@@ -126,14 +125,19 @@ export function Play({ store, commit, session, onEnd }) {
     if (game?.perCard) setClock(cardSeconds(game, state.answered));
   }
 
+  const isFragile = Boolean(card.kana) && levelOf(store, card.kana.id) <= KNOWN_LEVEL;
+  const reveal = status === 'ask' ? null : revealTime(card, status, { isArcade, isScan, isFragile });
+  const revealedAt = useRef(0);
   useEffect(() => {
-    if (status === 'ask' || (status === 'wrong' && !isArcade && !isScan)) return undefined;
-    const reveal = card.word && !isArcade;
-    const delay = status === 'wrong' ? ARCADE_REVEAL_MS
-      : isArcade || isScan ? AUTO_NEXT_ARCADE_MS : reveal ? AUTO_NEXT_WORD_MS : AUTO_NEXT_MS;
-    const timer = setTimeout(next, delay);
+    if (!reveal) return undefined;
+    revealedAt.current = performance.now();
+    const timer = setTimeout(next, reveal);
     return () => clearTimeout(timer);
   }, [status, run.index]);
+  function skip(event) {
+    if (!reveal || event.target.closest('button') || performance.now() - revealedAt.current < SKIP_GUARD_MS) return;
+    next();
+  }
 
   const timed = Boolean(game?.clock || game?.perCard);
   useEffect(() => {
@@ -190,7 +194,7 @@ export function Play({ store, commit, session, onEnd }) {
   const secret = card.kind === 'listen' && status === 'ask';
   const mult = multiplier(run.combo);
 
-  return <section className={`play play-${kind} is-${status}`} data-kind={card.kind} data-answer-id={card.id}>
+  return <section className={`play play-${kind} is-${status}`} data-kind={card.kind} data-answer-id={card.id} onClick={skip}>
     <div className="play-top">
       <button className="round-btn" onClick={() => end(run)} aria-label="Arrêter">✕</button>
       {timed
@@ -260,7 +264,7 @@ export function Play({ store, commit, session, onEnd }) {
         <p>{card.word
           ? <><b lang="ja">{card.word.char}</b> {card.word.romaji}{card.kind !== 'wordRead' || !isArcade ? <> : {card.word.fr}</> : null}</>
           : <><b lang="ja">{card.kana.char}</b> {card.kana.romaji}</>}</p>
-        {status === 'wrong' && !isArcade && card.kana && <small>{mnemonicOf(card.kana)}</small>}
+        {!isArcade && card.kana && (status === 'wrong' || (isFragile && card.kana.group === 'combo')) && <small>{mnemonicOf(card.kana)}</small>}
         {!isArcade && marks.map(m => <small key={m}>{markHints[m]}</small>)}
         {status === 'wrong' && !isArcade && card.word && <button className="link" onClick={() => spell(card.word)}>Écouter syllabe par syllabe</button>}
         {status === 'wrong' && !isArcade && <button className="primary" onClick={next}>Continuer</button>}

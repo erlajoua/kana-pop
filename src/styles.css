@@ -205,6 +205,7 @@ nav [aria-current]{color:var(--lamp)}
 .of-find button,.of-listen button{font-family:'Noto Sans JP',sans-serif;font-size:34px}
 .of-meaning button{font-size:18px}
 .choices .right{background:var(--lamp);box-shadow:0 4px 0 var(--lamp-deep)}
+.choices button:disabled{pointer-events:none}
 .choices .wrong{background:var(--shu);color:#fff;box-shadow:0 4px 0 #9d2414}
 .choices .faded{opacity:.4}
 .choices .tile{position:relative;padding-bottom:16px;overflow:hidden}

@@ -6,7 +6,7 @@ import {
   applyAnswer, currentUnit, emptyStore, forgetGuessedCombos, grade, introduce, isKnown, isLit, markUnitsKnown, migrateLegacy, touchDay
 } from '../src/core/progress.js';
 import { buildWave, freeCards, requeue } from '../src/core/wave.js';
-import { kanaCard, wordCard } from '../src/core/cards.js';
+import { kanaCard, revealTime, wordCard } from '../src/core/cards.js';
 import { arcadeCard, cardSeconds, isArcadeOpen, pointsFor } from '../src/core/arcade.js';
 import { fillMissions, progressMissions } from '../src/core/missions.js';
 import { answerScan, applyScan, scanCard, startScan } from '../src/core/scan.js';
@@ -84,6 +84,10 @@ for (const mode of ['quiz', 'draw', 'mixed', 'words']) {
   cards.forEach(checkChoices);
 }
 
+const hold = (id, status, options) => revealTime(kanaCard('read', kana.find(k => k.id === id), kana, rng), status, options);
+assert.ok(hold('h-しょ', 'right', { isFragile: true }) > hold('h-あ', 'right', { isFragile: true }));
+assert.ok(hold('h-あ', 'right', { isFragile: true }) > hold('h-あ', 'right', { isFragile: false }), 'Un kana fragile reste affiché plus longtemps');
+assert.equal(hold('h-あ', 'wrong', {}), null, 'Après une erreur, c’est le joueur qui continue');
 const combos = kana.filter(k => k.group === 'combo');
 for (const k of combos) assert.ok(comboParts(k).big.romaji.endsWith('i') && comboParts(k).full.romaji.startsWith('y'), `${k.char} mal décomposé`);
 const comboUnits = units.filter(u => u.group === 'combo').map(u => u.id);
