@@ -3,14 +3,12 @@ import { REVEAL_MS, SKIP_GUARD_MS, WAVE } from '../conf.js';
 import { multiplier } from '../core/arcade.js';
 import { hush, prepare, say } from '../core/audio.js';
 import { effects } from '../core/effects.js';
-import { answerTalk, introducePhrase, isRight, needsReading, requeueTalk } from '../core/talk.js';
+import { introducePhrase, needsReading } from '../core/phraseCards.js';
+import { answerTalk, isRight, requeueTalk } from '../core/talk.js';
 import { Phrase } from './Phrase.jsx';
+import { QuizCard, ShowCard } from './PhraseCards.jsx';
 import { SpeakerIcon } from './SpeakerIcon.jsx';
 
-const ASK = {
-  meaning: 'Que veut dire cette phrase ?', listen: 'Écoute. Que veut dire cette phrase ?',
-  build: 'Remets la phrase dans l’ordre', gap: 'Quel petit mot manque ?'
-};
 const firstRun = cards => ({
   cards, index: 0, answered: 0, right: 0, wrong: 0, combo: 0, best: 0, points: 0,
   learned: [], lit: [], missed: [], missions: []
@@ -111,29 +109,11 @@ export function Talk({ store, commit, session, onEnd }) {
       <button className="primary wide" onClick={next}>C’est parti</button>
     </div>}
 
-    {card.kind === 'show' && <div className="intro">
-      <p className="ask">Nouvelle phrase</p>
-      <button className="phrase-box on" onClick={speak} aria-label="Écouter"><Phrase phrase={phrase} store={store} full glossed /></button>
-      <p className="phrase-fr">{phrase.fr}</p>
-      <button className="primary wide" onClick={next}>C’est vu</button>
-    </div>}
-
-    {isQuiz && <>
-      <p className="ask">{ASK[card.kind]}</p>
-      {card.kind === 'gap' && <p className="phrase-fr">{phrase.fr}</p>}
-      <button className={`phrase-box ${status === 'right' ? 'on' : ''}`} onClick={() => (card.kind !== 'gap' || done) && speak()} aria-label="Écouter">
-        {card.kind === 'listen' && !done
-          ? <SpeakerIcon on />
-          : <Phrase phrase={phrase} store={store} gap={card.gap} filled={done} full={done} glossed={done} />}
-      </button>
-      <div className={`choices of-${card.kind === 'gap' ? 'find' : 'meaning'} ${card.kind === 'gap' ? '' : 'long'}`}>
-        {card.choices.map(c => <button key={c} disabled={done} lang={card.kind === 'gap' ? 'ja' : undefined} onClick={() => answer(c)}
-          className={!done ? '' : c === card.answer ? 'right' : c === picked ? 'wrong' : 'faded'}>{c}</button>)}
-      </div>
-    </>}
+    {card.kind === 'show' && <ShowCard card={card} store={store} onSpeak={speak} onNext={next} />}
+    {isQuiz && <QuizCard card={card} store={store} status={status} picked={picked} onSpeak={speak} onAnswer={answer} />}
 
     {card.kind === 'build' && <>
-      <p className="ask">{ASK.build}</p>
+      <p className="ask">Remets la phrase dans l’ordre</p>
       <p className="phrase-fr">{phrase.fr}</p>
       <div className="phrase-line" lang="ja">{built.length
         ? built.map((slot, i) => <button key={slot} className="chunk-tile" disabled={done} onClick={() => setBuilt(b => b.slice(0, i))}
@@ -148,6 +128,7 @@ export function Talk({ store, commit, session, onEnd }) {
 
     {!['rule', 'show'].includes(card.kind) && <div className={`verdict ${status}`} role="status">
       {done && card.kind === 'listen' && status === 'wrong' && <p>{phrase.fr}</p>}
+      {done && card.why && <p className="why">{card.why}</p>}
       {status === 'wrong' && <button className="primary" onClick={next}>Continuer</button>}
     </div>}
   </section>;

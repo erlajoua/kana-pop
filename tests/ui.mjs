@@ -3,7 +3,7 @@ import { chromium } from 'playwright';
 import { ARCADE, STORE_KEY, LEGACY_STORE_KEY } from '../src/conf.js';
 import { kana, kanaById } from '../src/data/kana.js';
 import { jogLetters, jogLines, jogPieces } from '../src/core/jog.js';
-import { phraseById } from '../src/data/phrases.js';
+import { particles, phraseById } from '../src/data/phrases.js';
 import { wordById, words } from '../src/data/words.js';
 
 const URL_APP = process.env.APP_URL || 'http://127.0.0.1:5173/';
@@ -41,12 +41,13 @@ const button = name => page.getByRole('button', { name });
 async function current() {
   const [kind, id, count] = await play.evaluate(el => [el.dataset.kind, el.dataset.answerId, el.className]);
   const word = wordById.get(id);
-  const answer = { family: () => ({ hiragana: 'Hiragana', katakana: 'Katakana' })[kanaById.get(id).script], read: () => kanaById.get(id).romaji, wordRead: () => word.romaji, meaning: () => word.fr, build: () => word.char }[kind]?.() ?? kanaById.get(id)?.char;
+  const hole = kind === 'gap' ? await page.locator('.phrase .chunk').evaluateAll(all => all.findIndex(c => c.classList.contains('hole'))) : -1;
+  const answer = { gap: () => phraseById.get(id).chunks[hole].char, family: () => ({ hiragana: 'Hiragana', katakana: 'Katakana' })[kanaById.get(id).script], read: () => kanaById.get(id).romaji, wordRead: () => word.romaji, meaning: () => word.fr, build: () => word.char }[kind]?.() ?? kanaById.get(id)?.char;
   return { kind, id, word, answer, count };
 }
 async function respond({ right = true } = {}) {
   const card = await current();
-  if (card.kind === 'intro') { await button('C’est vu').click(); return card; }
+  if (['intro', 'show'].includes(card.kind)) { await button('C’est vu').click(); return card; }
   if (card.kind === 'build') {
     const tiles = card.word.tokens.map(t => t.char);
     if (right) for (const char of tiles) await page.locator('.choices button:not(:disabled)').getByText(char, { exact: true }).first().click();
@@ -62,7 +63,7 @@ async function respond({ right = true } = {}) {
   await page.locator('.choices button').nth(index).click();
   return card;
 }
-const waitNext = () => page.waitForFunction(() => !document.querySelector('.play') || document.querySelector('.play.is-ask'), null, { timeout: 4000 });
+const waitNext = () => page.waitForFunction(() => !document.querySelector('.play') || document.querySelector('.play.is-ask'), null, { timeout: 5000 });
 async function finishWave() {
   const kinds = new Set();
   for (let i = 0; i < 80 && await play.count(); i++) {
@@ -130,6 +131,13 @@ await page.keyboard.press('Enter');
 await page.locator('.play.is-ask').waitFor();
 await button('Arrêter').click();
 await page.locator('.station').waitFor();
+
+const seedStore = async change => {
+  await page.evaluate(([key, value]) => localStorage.setItem(key, JSON.stringify(value)), [STORE_KEY, { ...await readStore(), ...change }]);
+  await page.reload();
+};
+const seenPhrases = Object.fromEntries(particles.slice(0, 2).flatMap(l => l.phrases).map(p => [p.id, { s: 2, due: 0 }]));
+await seedStore({ phrases: seenPhrases });
 
 for (const game of ARCADE) {
   await tab('Défis');
@@ -285,6 +293,45 @@ assert.ok(Object.keys((await readStore()).phrases).length >= 9, 'Les phrases vue
 await page.locator('.chapters .cabinet').nth(8).click();
 await fits('Le chapitre ouvert');
 await shot('chapter');
+
+await tab('Phrases');
+await page.locator('.segmented button').filter({ hasText: 'Particules' }).click();
+await shot('particles');
+await fits('La liste des particules');
+await page.locator('.chapters .cabinet').nth(4).click();
+await shot('particle-open');
+await button('Travailler ce chapitre').click();
+await respondTalk();
+await shot('particle-show');
+await respondTalk();
+await shot('particle-gap');
+await button('Arrêter').click();
+await tab('Phrases');
+await button(/Mélanger les particules/).click();
+assert.equal((await current()).kind, 'gap');
+await respond({ right: false });
+await page.locator('.play.is-wrong .why').waitFor();
+await shot('particle-why');
+await button('Arrêter').click();
+await tab('Rue');
+
+const beforeWave = await readStore();
+const solid = Object.fromEntries(kana.filter(k => k.script === 'hiragana' && k.order < 71).map(k => [k.id, { s: 4, due: Date.now() + 864e5 }]));
+await seedStore({ script: 'hiragana', skills: solid, phrases: {}, target: null });
+await page.getByText('la particule は').waitFor();
+await shot('wave-home');
+await button(/^Continuer/).click();
+const waveKinds = new Set();
+for (let i = 0; i < 80 && await play.count(); i++) {
+  const { kind } = await current();
+  if (['show', 'gap'].includes(kind) && !waveKinds.has(kind)) await shot(`wave-${kind}`);
+  waveKinds.add(kind);
+  await respond();
+  await waitNext();
+}
+assert.ok(waveKinds.has('show') && waveKinds.has('gap'), `Une particule arrive dans la session, vus : ${[...waveKinds]}`);
+await seedStore({ ...beforeWave });
+await tab('Rue');
 
 await tab('Ligne');
 await page.locator('.line button').first().click();

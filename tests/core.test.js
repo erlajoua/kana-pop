@@ -11,13 +11,15 @@ import { arcadeCard, cardSeconds, isArcadeOpen, pointsFor } from '../src/core/ar
 import { fillMissions, progressMissions } from '../src/core/missions.js';
 import { answerScan, applyScan, scanCard, startScan } from '../src/core/scan.js';
 import { jogDeck, jogPool, jogSeconds, jogSettings, jogStep } from '../src/core/jog.js';
+import { introducePhrase, isPhraseSeen } from '../src/core/phraseCards.js';
+import { particles, phraseById } from '../src/data/phrases.js';
 import { drawFind } from '../src/core/finds.js';
 
 const NOW = 1_800_000_000_000;
 let seed = 1;
 const rng = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
 const checkChoices = card => {
-  if (card.kind === 'intro' || card.kind === 'draw' || card.kind === 'build') return;
+  if (card.kind === 'intro' || ['draw', 'build', 'show'].includes(card.kind)) return;
   if (card.kind === 'family') {
     assert.deepEqual([card.choices.length, card.answer], [2, card.kana.script]);
     assert.ok(!TWIN_SHAPES.test(card.kana.char), `${card.kana.char} existe à l'identique dans les deux familles`);
@@ -31,7 +33,7 @@ function playWave(store, wave, now) {
   let next = store;
   for (const card of wave.cards) {
     checkChoices(card);
-    next = card.kind === 'intro' ? introduce(next, card.kana.id, now) : applyAnswer(next, card, true, now).store;
+    next = card.kind === 'intro' ? introduce(next, card.kana.id, now) : card.kind === 'show' ? introducePhrase(next, card.id, now) : applyAnswer(next, card, true, now).store;
   }
   return next;
 }
@@ -67,7 +69,20 @@ let store = { ...emptyStore(), script: 'hiragana' };
 let wave = buildWave(store, NOW, rng);
 assert.deepEqual(wave.fresh.map(k => k.char), ['あ', 'い', 'う'], 'On commence par les voyelles, dans l’ordre');
 assert.ok(wave.cards.some(c => c.word), 'Des mots dès la première session');
-for (let i = 0; i < 300 && currentUnit(store); i++) store = playWave(store, buildWave(store, NOW + i * 1000, rng), NOW + i * 1000);
+assert.ok(!wave.cards.some(c => c.phrase), 'Pas de particule tant que ses kana sont inconnus');
+const lessonsMet = [];
+for (let i = 0; i < 300 && currentUnit(store); i++) {
+  const next = buildWave(store, NOW + i * 1000, rng);
+  if (next.particle) lessonsMet.push(next.particle.jp);
+  for (const c of next.cards.filter(c => c.phrase)) {
+    assert.ok(phraseById.get(c.id).chunks.flatMap(x => x.kanaIds).every(id => store.skills[id]?.s >= 1), `${c.id} arrive avant ses kana`);
+  }
+  assert.ok(next.cards.filter(c => c.kind === 'show').length <= 1, 'Une phrase nouvelle au plus par session');
+  store = playWave(store, next, NOW + i * 1000);
+}
+for (let i = 0; i < 80; i++) store = playWave(store, buildWave({ ...store, script: 'both' }, NOW + i * 1000, rng), NOW + i * 1000);
+assert.ok(lessonsMet.length >= 5, `Les particules arrivent au fil des sessions, vues : ${lessonsMet}`);
+assert.ok(particles.flatMap(l => l.phrases).filter(p => isPhraseSeen(store, p.id)).length >= 30);
 assert.equal(currentUnit(store), null, 'On peut finir tout l’alphabet sans jamais être bloqué par le calendrier');
 assert.ok(buildWave(store, NOW, rng).cards.length >= 8, 'Il reste toujours de quoi jouer');
 
@@ -77,6 +92,7 @@ const away = { ...known, lastPlayed: NOW - 9 * DAY };
 const comeback = buildWave(away, NOW, rng);
 assert.ok(comeback.comeback && !comeback.fresh.length, 'Après une pause : du rappel, rien de nouveau');
 assert.ok(!buildWave(touchDay(away, NOW), NOW, rng).comeback, 'La remise en route ne dure qu’une session');
+assert.ok(!comeback.cards.some(c => c.kind === 'show'), 'Après une pause, pas de particule nouvelle');
 assert.ok(buildWave(known, NOW, rng, { basics: true }).cards.every(c => c.kana && c.kind !== 'intro'));
 assert.equal(requeue(comeback.cards, 0, away, rng).length, comeback.cards.length + 1);
 for (const mode of ['quiz', 'draw', 'mixed', 'words']) {
@@ -129,10 +145,12 @@ assert.equal(forgetGuessedCombos({ ...guessed, skills: { 'h-しょ': { s: 1, due
 assert.ok(startScan('both', rng).queue.every(id => unitById.get(id).group !== 'combo'), 'Le test éclair ne fait pas deviner les combinaisons');
 
 for (const game of ARCADE) {
-  assert.equal(isArcadeOpen(game, emptyStore()), !game.needsWords);
+  assert.equal(isArcadeOpen(game, emptyStore()), !game.needsWords && !game.needsPhrases);
+  const player = { ...known, phrases: Object.fromEntries(particles[0].phrases.concat(particles[1].phrases).map(p => [p.id, { s: 1, due: 0 }])) };
+  assert.ok(isArcadeOpen(game, player), `${game.name} fermé`);
   let previous = null;
   for (let i = 0; i < 60; i++) {
-    const card = arcadeCard(game, known, previous, rng);
+    const card = arcadeCard(game, player, previous, rng);
     checkChoices(card);
     assert.notEqual(card.id, previous, 'Jamais deux fois la même carte de suite');
     previous = card.id;

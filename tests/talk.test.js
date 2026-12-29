@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict';
 import { DAY, KNOWN_LEVEL } from '../src/conf.js';
-import { chapters, isValidOrder, phrases } from '../src/data/phrases.js';
+import { chapters, isValidOrder, particles, phrases } from '../src/data/phrases.js';
 import { emptyStore } from '../src/core/progress.js';
 import { fillMissions } from '../src/core/missions.js';
 import {
-  answerTalk, buildTalk, chapterState, currentChapter, introducePhrase, isRight, needsReading, phraseLevel, requeueTalk, talkCard
+  answerTalk, buildTalk, chapterState, currentChapter, isRight, requeueTalk
 } from '../src/core/talk.js';
+import { buildMix, canMix, introducePhrase, needsReading, phraseLevel, talkCard } from '../src/core/phraseCards.js';
 
 const NOW = 1_800_000_000_000;
 let seed = 7;
@@ -61,4 +62,26 @@ assert.ok(buildTalk(store, 'hier', NOW, rng).every(c => c.phrase.chapterId === '
 const lost = answerTalk(store, talkCard('meaning', phrases[0], rng), false, 0, NOW + 9 * DAY).store;
 assert.ok(phraseLevel(lost, phrases[0].id) < phraseLevel(store, phrases[0].id) || phraseLevel(lost, phrases[0].id) < KNOWN_LEVEL);
 assert.equal(requeueTalk(first, 2, 2, 3, rng).length, first.length + 1);
-console.log(`✓ ${phrases.length} phrases en ${chapters.length} chapitres, exercices et ordre des mots`);
+for (const lesson of particles) {
+  for (const p of lesson.phrases) {
+    assert.ok(p.why, `${p.char} : explication absente`);
+    for (let i = 0; i < 6; i++) {
+      const card = talkCard('gap', p, rng);
+      checkCard(card);
+      assert.ok(lesson.focus.includes(card.answer), `${p.char} : la question porte sur la particule de la leçon`);
+    }
+  }
+}
+let pupil = fillMissions(emptyStore());
+assert.ok(!canMix(pupil));
+for (let i = 0; i < 60 && currentChapter(pupil, 'particles'); i++) {
+  for (const card of buildTalk(pupil, null, NOW + i * 1000, rng, 'particles')) {
+    checkCard(card);
+    if (card.kind === 'rule') continue;
+    assert.ok(particles.some(l => l.id === card.phrase.chapterId), 'Les particules restent entre elles');
+    pupil = card.kind === 'show' ? introducePhrase(pupil, card.id, NOW) : answerTalk(pupil, card, true, 0, NOW + i * 1000).store;
+  }
+}
+assert.equal(currentChapter(pupil, 'particles'), null);
+assert.ok(canMix(pupil) && buildMix(pupil, rng).every(c => c.kind === 'gap'));
+console.log(`✓ ${phrases.length} phrases en ${chapters.length} chapitres et ${particles.length} leçons de particules, exercices et ordre des mots`);

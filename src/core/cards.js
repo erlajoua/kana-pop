@@ -74,6 +74,7 @@ export function revealTime(card, status, { isArcade, isScan, isFragile }) {
   if (isScan) return REVEAL_MS.scan;
   if (isArcade) return status === 'wrong' ? REVEAL_MS.arcadeWrong : REVEAL_MS.arcadeRight;
   if (status === 'wrong') return null;
+  if (card.phrase) return REVEAL_MS.phrase;
   if (card.word) return REVEAL_MS.word;
   if (!isFragile) return REVEAL_MS.known;
   return card.kana.group === 'combo' ? REVEAL_MS.combo : REVEAL_MS.fragile;

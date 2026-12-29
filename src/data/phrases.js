@@ -1,17 +1,18 @@
 import { kanaById } from './kana.js';
+import { particleLessons, ROLES } from './particles.js';
 import { romanize, tokenize } from './words.js';
 
 const SPOKEN = { は: 'わ', へ: 'え', を: 'お', こんにちは: 'こんにちわ' };
 const GLOSS = {
-  は: '(thème)', を: '(objet)', に: 'à', で: 'à, en', が: '(précise)', の: 'de', か: '?',
+  は: '(thème)', を: '(objet)', に: 'à', で: 'à, en', が: '(précise)', の: 'de', か: '?', も: 'aussi', と: 'et, avec', から: 'depuis', まで: 'jusqu’à', ね: 'hein', よ: 'tu sais',
   です: 'c’est', わたし: 'moi', これ: 'ceci', それ: 'cela', なに: 'quoi', なん: 'quoi', どこ: 'où', きょう: 'aujourd’hui',
   きのう: 'hier', あした: 'demain', みず: 'eau', すし: 'sushi', えいが: 'film', にほんご: 'japonais (langue)', にほん: 'Japon',
   うち: 'chez soi', えき: 'gare', ねこ: 'chat', ラーメン: 'ramen', ください: 's’il vous plaît', とうきょう: 'Tokyo',
   メニュー: 'menu', おねがいします: 's’il vous plaît', がくせい: 'étudiant', マリー: 'Marie', すき: 'aimé',
   たべます: 'manger', のみます: 'boire', みます: 'regarder', いきます: 'aller', たべました: 'avoir mangé'
 };
-export const PARTICLES = ['は', 'を', 'に', 'で', 'が', 'の', 'か'];
-const GROUP_ENDS = ['は', 'を', 'に', 'で', 'が'];
+const PARTICLES = Object.keys(ROLES);
+const GROUP_ENDS = ['は', 'を', 'に', 'で', 'が', 'も', 'から', 'まで'];
 const TIMES = ['きのう', 'あした'];
 
 const specs = [
@@ -167,21 +168,25 @@ function chunkOf(spec) {
 
 const splitChunks = text => text.split(/ (?=[ぁ-ヶー]+(?:=| |$))/).map(chunkOf);
 
-export const chapters = specs.map(({ list, ...chapter }) => ({
+const makeChapters = (list, course) => list.map(({ list, ...chapter }) => ({
   ...chapter,
-  phrases: list.map(([text, written, fr]) => {
+  course,
+  phrases: list.map(([text, written, fr, why]) => {
     const chunks = splitChunks(text);
     const char = chunks.map(c => c.char).join('');
     return {
-      id: `p-${char}`, chapterId: chapter.id, char, written, fr, chunks, script: 'hiragana',
+      id: `p-${char}`, chapterId: chapter.id, char, written, fr, why, chunks, script: 'hiragana',
       romaji: chunks.map(c => c.romaji).join(' '),
       spoken: chunks.map(c => SPOKEN[c.char] || c.char).join('')
     };
   })
 }));
-export const phrases = chapters.flatMap(c => c.phrases);
+export const chapters = makeChapters(specs, 'phrases');
+export const particles = makeChapters(particleLessons, 'particles');
+export const allChapters = [...chapters, ...particles];
+export const phrases = allChapters.flatMap(c => c.phrases);
 export const phraseById = new Map(phrases.map(p => [p.id, p]));
-export const chapterById = new Map(chapters.map(c => [c.id, c]));
+export const chapterById = new Map(allChapters.map(c => [c.id, c]));
 
 function groupsOf(chars) {
   const groups = [];

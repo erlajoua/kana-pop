@@ -2,6 +2,7 @@ import { FAMILIES, POINTS, TWIN_SHAPES } from '../conf.js';
 import { currentUnit, levelOf, readableWords, seenKana } from './progress.js';
 import { kanaById, units } from '../data/kana.js';
 import { kanaCard, wordCard } from './cards.js';
+import { canMix, mixPool, phraseLevel, talkCard } from './phraseCards.js';
 import { pick } from './random.js';
 
 const MIN_POOL = 5;
@@ -11,7 +12,9 @@ export function arcadePool(store) {
   return seen.length >= MIN_POOL ? seen : (currentUnit(store) || units[0]).kana;
 }
 
-export const isArcadeOpen = (game, store) => !game.needsWords || readableWords(store).length >= game.needsWords;
+export const isArcadeOpen = (game, store) => (game.needsPhrases
+  ? canMix(store)
+  : !game.needsWords || readableWords(store).length >= game.needsWords);
 
 export function arcadeCard(game, store, previousId, rng = Math.random) {
   const kind = pick(game.kinds, rng);
@@ -19,6 +22,11 @@ export function arcadeCard(game, store, previousId, rng = Math.random) {
     const list = readableWords(store);
     const others = list.filter(w => w.id !== previousId);
     return wordCard('build', pick(others.length ? others : list, rng), list, rng);
+  }
+  if (kind === 'gap') {
+    const others = mixPool(store).filter(p => p.id !== previousId);
+    const [a, b] = [pick(others, rng), pick(others, rng)];
+    return talkCard('gap', phraseLevel(store, a.id) <= phraseLevel(store, b.id) ? a : b, rng);
   }
   const pool = arcadePool(store);
   if (kind === 'family') {

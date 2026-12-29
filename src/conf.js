@@ -32,7 +32,8 @@ export const FIND_CHANCE = 0.3;
 export const FIND_GUARANTEED_AFTER = 4;
 
 export const REVEAL_MS = { known: 1200, fragile: 2200, combo: 2800, word: 2600, phrase: 3600, scan: 500, arcadeRight: 600, arcadeWrong: 2400 };
-export const TALK = { newPhrases: 3, reviewsWithNew: 3, reviewsAlone: 8, buildDecoys: 2 };
+export const TALK = { newPhrases: 3, reviewsWithNew: 3, reviewsAlone: 8, buildDecoys: 2, mix: 12, mixFrom: 6, waveReviews: 2, lessonPace: 2 };
+export const COURSES = [{ id: 'phrases', name: 'Phrases' }, { id: 'particles', name: 'Particules' }];
 export const PARTICLE_CHOICES = ['を', 'に', 'で', 'の'];
 export const SKIP_GUARD_MS = 300;
 export const CHOICE_COUNT = 4;
@@ -52,7 +53,8 @@ export const ARCADE = [
   { id: 'ear', name: 'À l’oreille', jp: '耳', rule: 'Rien à lire : écoute et trouve le kana. Trois erreurs permises.', lives: 3, kinds: ['listen'] },
   { id: 'fonts', name: 'Néons tordus', jp: '文字', rule: 'Les kana comme dans la vraie rue, dans toutes les écritures. Trois erreurs permises.', lives: 3, perCard: 8, perCardMin: 3, perCardStep: 0.1, kinds: ['read'], signFont: true },
   { id: 'signs', name: 'Peintre d’enseignes', jp: '看板', rule: 'Recompose le mot kana par kana. Trois erreurs permises.', lives: 3, kinds: ['build'], needsWords: 4 },
-  { id: 'family', name: 'Deux familles', jp: '仲間', rule: 'Hiragana ou katakana ? Les couleurs sont cachées. Trois erreurs permises.', lives: 3, perCard: 5, perCardMin: 1.6, perCardStep: 0.08, kinds: ['family'] }
+  { id: 'family', name: 'Deux familles', jp: '仲間', rule: 'Hiragana ou katakana ? Les couleurs sont cachées. Trois erreurs permises.', lives: 3, perCard: 5, perCardMin: 1.6, perCardStep: 0.08, kinds: ['family'] },
+  { id: 'particles', name: 'Le petit mot', jp: 'てにをは', rule: 'Trouve la particule qui manque dans la phrase. Trois erreurs permises.', lives: 3, perCard: 14, perCardMin: 6, perCardStep: 0.2, kinds: ['gap'], needsPhrases: 6 }
 ];
 
 export const MISSIONS = [
@@ -63,7 +65,8 @@ export const MISSIONS = [
   { type: 'arcade', goals: [2, 3, 5, 8], label: n => `Joue ${n} défis` },
   { type: 'rush', goals: [150, 300, 600, 1000], best: true, label: n => `Marque ${n} points au Dernier train` },
   { type: 'learned', goals: [3, 6, 10, 15], label: n => `Consolide ${n} nouveaux kana` },
-  { type: 'read', goals: [5, 10, 15, 25], label: n => `Lis ${n} mots` }
+  { type: 'read', goals: [5, 10, 15, 25], label: n => `Lis ${n} mots` },
+  { type: 'particle', goals: [5, 10, 15, 25], label: n => `Place ${n} particules` }
 ];
 export const MISSION_SLOTS = 3;
 export const MISSION_REWARD = 50;
@@ -96,4 +99,4 @@ export const SPELL_GAP = 0.09;
 export const SPELL_PAUSE = 0.28;
 export const ONSET_THRESHOLD = 0.008;
 export const ONSET_LEAD = 0.012;
-export const VOICE_CACHE = 'kana-pop-voices-6';
+export const VOICE_CACHE = 'kana-pop-voices-7';

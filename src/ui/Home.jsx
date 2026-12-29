@@ -16,6 +16,7 @@ const describe = (wave, away) => {
   const parts = [];
   if (wave.fresh.length) parts.push(plural(wave.fresh.length, 'nouveau kana', 'nouveaux kana'));
   if (wave.newWords.length) parts.push(plural(wave.newWords.length, 'enseigne à allumer', 'enseignes à allumer'));
+  if (wave.particle) parts.push(`la particule ${wave.particle.jp}`);
   if (wave.reviews.length) parts.push(`${wave.reviews.length} à revoir`);
   return parts.join(', ');
 };

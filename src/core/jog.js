@@ -1,10 +1,10 @@
 import { JOG } from '../conf.js';
 import { blocks, unitsOfBlock } from '../data/kana.js';
-import { chapters } from '../data/phrases.js';
+import { allChapters } from '../data/phrases.js';
 import { words } from '../data/words.js';
 import { isSeen } from './progress.js';
 import { shuffle } from './random.js';
-import { isPhraseSeen } from './talk.js';
+import { isPhraseSeen } from './phraseCards.js';
 
 const startedOrFirst = (list, isStarted) => {
   const started = list.filter(isStarted).map(x => x.id);
@@ -14,7 +14,7 @@ const startedOrFirst = (list, isStarted) => {
 export const jogSettings = store => ({
   ...JOG.defaults,
   blocks: startedOrFirst(blocks, b => unitsOfBlock(b, store.script).some(u => u.kana.some(k => isSeen(store, k.id)))),
-  chapters: startedOrFirst(chapters, c => c.phrases.some(p => isPhraseSeen(store, p.id))),
+  chapters: startedOrFirst(allChapters, c => c.phrases.some(p => isPhraseSeen(store, p.id))),
   ...store.jog
 });
 
@@ -22,7 +22,7 @@ export const jogSeconds = ({ show, pace }) => JOG.shows.find(s => s.id === show)
 
 export function jogPool(store) {
   const { blocks: selected, chapters: opened, show } = jogSettings(store);
-  if (show === 'phrases') return chapters.filter(c => opened.includes(c.id)).flatMap(c => c.phrases);
+  if (show === 'phrases') return allChapters.filter(c => opened.includes(c.id)).flatMap(c => c.phrases);
   const kana = blocks.filter(b => selected.includes(b.id)).flatMap(b => unitsOfBlock(b, store.script)).flatMap(u => u.kana);
   if (show === 'kana') return kana;
   const ids = new Set(kana.map(k => k.id));

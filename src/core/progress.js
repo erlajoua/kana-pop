@@ -5,7 +5,7 @@ import { words, wordById } from '../data/words.js';
 export const emptyStore = () => ({
   script: 'both', sound: true, effects: true, draw: false,
   points: 0, days: 0, lastDay: '', lastPlayed: 0,
-  skills: {}, words: {}, phrases: {}, finds: [], sinceFind: 0, records: {},
+  skills: {}, words: {}, phrases: {}, course: 'phrases', finds: [], sinceFind: 0, records: {},
   missions: [], missionsDone: 0, target: null, spam: { blocks: ['voyelles'], mode: 'quiz' }, welcomed: false, returning: false, combosTaught: false
 });
 
@@ -84,6 +84,10 @@ export function neighbours(unit) {
 export function applyAnswer(store, card, ok, now, options) {
   const events = { correct: ok ? 1 : 0, learned: 0, lit: 0, read: 0 };
   if (card.kind === 'family') return { store, events };
+  if (card.phrase) {
+    const phrases = { ...store.phrases, [card.id]: grade(store.phrases[card.id], ok, now, options) };
+    return { store: { ...store, phrases }, events: { ...events, particle: ok ? 1 : 0 } };
+  }
   if (card.word) {
     if (card.kind === 'wordRead') return { store, events: { ...events, read: ok ? 1 : 0 } };
     const before = store.words[card.word.id];

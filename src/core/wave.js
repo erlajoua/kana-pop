@@ -4,6 +4,7 @@ import {
 } from './progress.js';
 import { kanaById } from '../data/kana.js';
 import { words } from '../data/words.js';
+import { talkCard, waveParticles } from './phraseCards.js';
 import { kanaCard, wordCard } from './cards.js';
 import { shuffle } from './random.js';
 
@@ -69,7 +70,9 @@ export function buildWave(store, now, rng = Math.random, { basics = false } = {}
   });
   cards.push(...reviewCards, ...meanings);
   cards.push(...picked.due.map(w => wordCard('build', w, picked.pool, rng)));
-  return { kind: basics ? 'basics' : 'wave', comeback, cards, fresh, reviews, newWords: picked.unlit };
+  const particle = basics ? { lesson: null, cards: [] } : waveParticles(store, now, rng, { canLearn: !comeback });
+  cards.push(...particle.cards);
+  return { kind: basics ? 'basics' : 'wave', comeback, cards, particle: particle.lesson, fresh, reviews, newWords: picked.unlit };
 }
 
 function freeWordCards(store, pool, rng) {
@@ -110,7 +113,9 @@ export function requeue(cards, index, store, rng = Math.random) {
   const card = cards[index];
   const retries = (card.retries || 0) + 1;
   if (retries > WAVE.maxRetries) return cards;
-  const again = card.word
+  const again = card.phrase
+    ? talkCard(card.kind, card.phrase, rng)
+    : card.word
     ? wordCard(card.kind, card.word, readableWords(store), rng)
     : kanaCard(card.kind === 'draw' ? 'draw' : 'read', card.kana, seenKana(store), rng);
   const at = Math.min(cards.length, index + WAVE.retryGap);

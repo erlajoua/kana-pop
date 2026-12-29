@@ -7,6 +7,7 @@ import { drawFind } from './core/finds.js';
 import { progressMissions } from './core/missions.js';
 import { pick } from './core/random.js';
 import { applyScan, startScan } from './core/scan.js';
+import { buildMix } from './core/phraseCards.js';
 import { buildTalk } from './core/talk.js';
 import { buildWave, freeCards } from './core/wave.js';
 import { units } from './data/kana.js';
@@ -43,7 +44,7 @@ function App() {
   const goTo = useCallback(next => { hush(); setView(next); }, []);
   const scan = () => { commit({ welcomed: true }); play({ kind: 'scan', scan: startScan(store.script) }); };
   const nextWave = () => (session.kind === 'phrases'
-    ? play({ ...session, cards: buildTalk(store, session.chapterId, Date.now()) })
+    ? play({ ...session, cards: session.mix ? buildMix(store) : buildTalk(store, session.chapterId, Date.now(), Math.random, session.course) })
     : play({ kind: 'wave', cards: buildWave(store, Date.now()).cards }));
   const homeOf = kind => (kind === 'phrases' ? 'phrases' : 'home');
   const surprise = () => play({ kind: 'arcade', game: pick(ARCADE.filter(g => isArcadeOpen(g, store))) });
@@ -83,7 +84,7 @@ function App() {
       {view === 'challenges' && <Challenges store={store} onPlay={play} />}
       {view === 'line' && <Line store={store} commit={commit} onPlay={play} onScan={scan} />}
       {view === 'notebook' && <Notebook store={store} commit={commit} onPickWord={setWord} />}
-      {view === 'phrases' && <Phrases store={store} onPlay={play} />}
+      {view === 'phrases' && <Phrases store={store} commit={commit} onPlay={play} />}
       {view === 'play' && session.kind === 'phrases' && <Talk key={session.key} store={store} commit={commit} session={session} onEnd={finish} />}
       {view === 'jog' && <Jog store={store} commit={commit} onPlay={play} />}
       {view === 'play' && session.kind === 'jog' && <JogScreen key={session.key} session={session} onEnd={() => goTo('jog')} />}

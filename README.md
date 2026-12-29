@@ -8,6 +8,7 @@ chaque mot que tu sais lire allume la sienne pour de bon.
 - **Spam** : blocs au choix, sans fin, depuis l'accueil.
 - **Consolider** : uniquement les kana fragiles.
 - **Phrases** : dix chapitres, du « bonjour » au restaurant. Règle, phrase mot à mot, puis exercices. La lecture reste écrite sous les kana inconnus.
+- **Particules** : dans le même onglet, onze leçons, aussi glissées dans les sessions, un défi, les missions et la course (は, を, か, の, に, で, が…) avec l'explication à chaque réponse, et un mélange de toutes.
 - **Course** : kana, mots ou phrases en très gros, d'abord seuls puis avec la réponse, écran allumé, voix en option par-dessus la musique.
 - **Défis** : six jeux à records, et trois missions toujours renouvelées.
 - **Ligne** : entraînement libre sur les stations choisies (reconnaître, écrire, mots).
@@ -29,7 +30,7 @@ APP_URL=http://127.0.0.1:5173/ npm run test:ui   # avec le serveur de dev lancé
 ## Organisation
 
 - `src/conf.js` : tous les réglages (intervalles, défis, missions, voix).
-- `src/data` : kana, mots, phrases, astuces, trouvailles.
+- `src/data` : kana, mots, phrases, particules, astuces, trouvailles.
 - `src/core` : règles du jeu en fonctions pures, plus l'audio et la reconnaissance du dessin.
 - `src/ui` : les écrans.
 

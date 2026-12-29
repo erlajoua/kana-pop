@@ -1,4 +1,5 @@
 import { MISSIONS, MISSION_REWARD, MISSION_SLOTS } from '../conf.js';
+import { canMix } from './phraseCards.js';
 import { inScript, isLit, isSeen } from './progress.js';
 import { kana } from '../data/kana.js';
 import { words } from '../data/words.js';
@@ -9,6 +10,7 @@ const EVERY = 6;
 const isPossible = (store, type) => {
   if (type === 'learned') return kana.some(k => inScript(store, k) && !isSeen(store, k.id));
   if (type === 'lit') return words.some(w => inScript(store, w) && !isLit(store, w.id));
+  if (type === 'particle') return canMix(store);
   return true;
 };
 

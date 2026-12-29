@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { FAMILIES, KNOWN_LEVEL, SKIP_GUARD_MS, TICK_MS } from '../conf.js';
+import { introducePhrase } from '../core/phraseCards.js';
 import { applyAnswer, introduce, levelOf, touchDay } from '../core/progress.js';
 import { arcadeCard, cardSeconds, multiplier, pointsFor } from '../core/arcade.js';
 import { revealTime } from '../core/cards.js';
@@ -12,6 +13,7 @@ import { hush, prepare, say, spell } from '../core/audio.js';
 import { effects } from '../core/effects.js';
 import { DrawChallenge } from './DrawChallenge.jsx';
 import { Family } from './Family.jsx';
+import { QuizCard, ShowCard } from './PhraseCards.jsx';
 import { signFont } from './signs.js';
 import { SpeakerIcon } from './SpeakerIcon.jsx';
 
@@ -43,7 +45,7 @@ export function Play({ store, commit, session, onEnd }) {
   const [clock, setClock] = useState(game?.clock || cardSeconds(game || {}, 0));
   const ended = useRef(false);
   const card = run.cards[run.index];
-  const subject = card.kana || card.word;
+  const subject = card.kana || card.word || card.phrase;
   const speak = useCallback(() => say(subject), [subject]);
 
   const end = useCallback(state => {
@@ -56,12 +58,12 @@ export function Play({ store, commit, session, onEnd }) {
   const upcoming = run.cards[run.index + 1];
   useEffect(() => {
     if (run.index === 0) prepare(subject);
-    if (upcoming) prepare(upcoming.kana || upcoming.word);
+    if (upcoming) prepare(upcoming.kana || upcoming.word || upcoming.phrase);
   }, [run.index, Boolean(upcoming)]);
   useEffect(() => {
     if (status !== 'ask') return;
     if (isArcade || isScan) prepare(subject);
-    if (card.kind === 'listen' || (store.sound && ['intro', 'draw', 'build'].includes(card.kind))) speak();
+    if (card.kind === 'listen' || (store.sound && ['intro', 'draw', 'build', 'show'].includes(card.kind))) speak();
   }, [run.index]);
 
   function answer(choice, forced) {
@@ -102,6 +104,7 @@ export function Play({ store, commit, session, onEnd }) {
   function next() {
     if (ended.current) return;
     if (card.kind === 'intro') commit(s => introduce(s, card.kana.id, Date.now()));
+    if (card.kind === 'show') commit(s => introducePhrase(s, card.id, Date.now()));
     if (isArcade && ((game.lives && run.wrong >= game.lives) || (game.clock && clock <= 0))) { end(run); return; }
     let state = run;
     if (isArcade) state = { ...run, cards: [...run.cards, arcadeCard(game, store, subject.id)] };
@@ -169,7 +172,7 @@ export function Play({ store, commit, session, onEnd }) {
   useEffect(() => {
     const onKey = event => {
       if (event.repeat) return;
-      if (event.key === 'Enter' && (card.kind === 'intro' || status === 'wrong')) { event.preventDefault(); next(); }
+      if (event.key === 'Enter' && (['intro', 'show'].includes(card.kind) || status === 'wrong')) { event.preventDefault(); next(); }
       const choice = card.choices[Number(event.key) - 1];
       if (choice && card.kind !== 'build') answer(choice);
       if (choice && card.kind === 'build' && !built.some(b => b.slot === Number(event.key) - 1)) place(choice, Number(event.key) - 1);
@@ -226,7 +229,10 @@ export function Play({ store, commit, session, onEnd }) {
     {card.kind === 'draw' && <DrawChallenge key={run.index} kana={card.kana} answered={status !== 'ask'}
       allowEither={store.script === 'both'} onListen={speak} onGrade={ok => answer(null, ok)} />}
 
-    {!['intro', 'draw'].includes(card.kind) && <>
+    {card.kind === 'show' && <ShowCard card={card} store={store} onSpeak={speak} onNext={next} />}
+    {card.kind === 'gap' && <QuizCard card={card} store={store} status={status} picked={picked} onSpeak={speak} onAnswer={answer} />}
+
+    {!['intro', 'draw', 'show', 'gap'].includes(card.kind) && <>
       <p className="ask">{ASK[card.kind]}</p>
       {card.kind === 'build'
         ? <div className="build">
@@ -256,10 +262,11 @@ export function Play({ store, commit, session, onEnd }) {
     </>}
 
     <div className={`verdict ${status}`} role="status">
+      {status !== 'ask' && card.why && <p className="why">{card.why}</p>}
       {status !== 'ask' && !isScan && <>
-        <p>{card.word
+        {!card.phrase && <p>{card.word
           ? <><b lang="ja">{card.word.char}</b> {card.word.romaji}{card.kind !== 'wordRead' || !isArcade ? <> : {card.word.fr}</> : null}</>
-          : <><b lang="ja">{card.kana.char}</b> {card.kana.romaji}</>}</p>
+          : <><b lang="ja">{card.kana.char}</b> {card.kana.romaji}</>}</p>}
         {!isArcade && card.kana && (status === 'wrong' || (isFragile && card.kana.group === 'combo')) && <small>{mnemonicOf(card.kana)}</small>}
         {!isArcade && marks.map(m => <small key={m}>{markHints[m]}</small>)}
         {status === 'wrong' && !isArcade && card.word && <button className="link" onClick={() => spell(card.word)}>Écouter syllabe par syllabe</button>}
