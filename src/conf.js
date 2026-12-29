@@ -72,11 +72,16 @@ export const FREE_MODES = [
   { id: 'quiz', name: 'Reconnaître' }, { id: 'draw', name: 'Écrire' }, { id: 'mixed', name: 'Les deux' }, { id: 'words', name: 'Mots' }
 ];
 export const JOG = {
-  defaults: { show: 'kana', seconds: 4, voice: true },
-  shows: [{ id: 'kana', name: 'Kana' }, { id: 'words', name: 'Mots' }],
-  speeds: [3, 4, 6],
+  defaults: { show: 'kana', pace: 1, voice: true },
+  shows: [
+    { id: 'kana', name: 'Kana', seconds: [2, 3, 4] },
+    { id: 'words', name: 'Mots', seconds: [3, 4, 5] },
+    { id: 'phrases', name: 'Phrases', seconds: [5, 7, 9] }
+  ],
   lettersPerLine: 4,
-  minLetters: 1
+  wordLetters: 3,
+  phraseLetters: 6,
+  phraseLines: 3
 };
 export const AUDIO_SESSION = { alone: 'playback', withMusic: 'ambient' };
 export const SCRIPTS = [

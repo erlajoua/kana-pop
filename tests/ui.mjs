@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import { ARCADE, STORE_KEY, LEGACY_STORE_KEY } from '../src/conf.js';
 import { kana, kanaById } from '../src/data/kana.js';
-import { jogLetters } from '../src/core/jog.js';
+import { jogLetters, jogLines, jogPieces } from '../src/core/jog.js';
 import { phraseById } from '../src/data/phrases.js';
 import { wordById, words } from '../src/data/words.js';
 
@@ -171,44 +171,57 @@ for (let i = 0; i < 14; i++) {
 await button('Arrêter').click();
 await button('Retour à la rue').click();
 
+const snap = async name => { if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${name}.png` }); };
+const exact = name => page.getByRole('button', { name, exact: true });
 await tab('Course');
-await page.getByRole('button', { name: '3 s', exact: true }).click();
+await exact('2 s + 2 s').click();
 await button('Lancer le défilé').click();
 const jogItem = () => page.locator('.jog').getAttribute('data-item');
 const jogFirst = await jogItem();
-if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/jog-kana.png` });
-await page.waitForFunction(id => document.querySelector('.jog').dataset.item !== id, jogFirst, { timeout: 3600 });
-await page.locator('.jog').click({ position: { x: 190, y: 400 } });
+assert.ok(!await page.locator('.jog-sound').isVisible(), 'La réponse est d’abord cachée');
+await snap('jog-kana');
+await page.locator('.jog.is-solved').waitFor({ timeout: 2600 });
+assert.ok(await page.locator('.jog-sound').isVisible());
+assert.equal(await jogItem(), jogFirst, 'La réponse est celle du kana affiché');
+await snap('jog-kana-solved');
+await page.waitForFunction(id => document.querySelector('.jog').dataset.item !== id, jogFirst, { timeout: 2600 });
+const tapJog = () => page.locator('.jog').click({ position: { x: 190, y: 300 } });
+await tapJog();
 const jogHeld = await jogItem();
-await page.waitForTimeout(3400);
+await page.waitForTimeout(4400);
 assert.equal(await jogItem(), jogHeld, 'La pause arrête le défilé');
-await page.locator('.jog').click({ position: { x: 190, y: 400 } });
-await page.waitForFunction(id => document.querySelector('.jog').dataset.item !== id, jogHeld, { timeout: 3600 });
+await button('Arrêter').click();
+await page.locator('.segmented button').filter({ hasText: 'Phrases' }).click();
+await exact('5 s + 5 s').click();
+await snap('jog-tab');
+await button('Tout prendre').click();
+await button('Lancer le défilé').click();
+await snap('jog-phrase');
+await page.locator('.jog.is-solved').waitFor({ timeout: 5600 });
+await snap('jog-phrase-solved');
+await tapJog();
 for (const [width, height] of [[320, 568], [390, 844], [844, 390]]) {
   await page.setViewportSize({ width, height });
   const spill = await page.evaluate(list => {
-    const [card, face, sound] = ['card', 'face', 'sound'].map(n => document.querySelector(`.jog-${n}`));
-    const fr = card.appendChild(document.createElement('p'));
-    fr.className = 'jog-fr';
-    const bad = list.filter(([char, romaji, meaning, letters]) => {
+    const [screen, card, face, answer, note] = ['', '-card', '-face', '-answer', '-note'].map(n => document.querySelector(`.jog${n}`));
+    const before = [screen.className, card.style.cssText, face.innerHTML, answer.innerHTML];
+    const bad = list.filter(({ pieces, letters, lines, romaji, fr, phrase }) => {
+      screen.classList.toggle('is-phrase', phrase);
       card.style.setProperty('--letters', letters);
-      face.textContent = char; sound.textContent = romaji; fr.textContent = meaning || '';
-      return face.scrollWidth > innerWidth || sound.scrollWidth > innerWidth || face.getBoundingClientRect().top < 0
-        || (meaning ? fr : sound).getBoundingClientRect().bottom > document.querySelector('.jog-note').getBoundingClientRect().top + 1;
-    }).map(([char]) => char);
-    fr.remove();
+      card.style.setProperty('--lines', lines);
+      face.innerHTML = pieces.map(p => `<span>${p}</span>`).join('');
+      answer.innerHTML = `<p class="jog-sound">${romaji}</p>${fr ? `<p class="jog-fr">${fr}</p>` : ''}`;
+      const wide = document.querySelector('.jog-family').getBoundingClientRect().bottom > innerHeight + 1 || [face, ...face.children, ...answer.children].some(el => el.getBoundingClientRect().left < 0 || el.scrollWidth > innerWidth);
+      return wide || face.getBoundingClientRect().top < 0 || Math.max(face.getBoundingClientRect().bottom, answer.getBoundingClientRect().bottom) > note.getBoundingClientRect().top + 1 || screen.scrollHeight > innerHeight;
+    }).map(({ pieces }) => pieces.join(''));
+    [screen.className, card.style.cssText, face.innerHTML, answer.innerHTML] = before;
     return bad;
-  }, [...kana, ...words].map(k => [k.char, k.romaji, k.fr, jogLetters(k.char)]));
+  }, [...kana, ...words, ...phraseById.values()].map(k => ({ pieces: jogPieces(k), letters: jogLetters(k), lines: jogLines(k), romaji: k.romaji, fr: k.fr, phrase: Boolean(k.chunks) })));
   if (spill.length) errors.push(`Course ${width}×${height}, dépasse : ${spill.join(' ')}`);
 }
+await snap('jog-wide');
 await page.setViewportSize({ width: 390, height: 844 });
 await button('Arrêter').click();
-await page.getByRole('button', { name: 'Mots', exact: true }).click();
-await button('Tout prendre').click();
-await button('Lancer le défilé').click();
-if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/jog-word.png` });
-await button('Arrêter').click();
-if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/jog-tab.png` });
 
 const shot = async name => { if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${name}.png` }); };
 const fits = async where => assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${where} dépasse de l’écran`);

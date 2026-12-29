@@ -10,7 +10,7 @@ import { kanaCard, revealTime, wordCard } from '../src/core/cards.js';
 import { arcadeCard, cardSeconds, isArcadeOpen, pointsFor } from '../src/core/arcade.js';
 import { fillMissions, progressMissions } from '../src/core/missions.js';
 import { answerScan, applyScan, scanCard, startScan } from '../src/core/scan.js';
-import { jogDeck, jogPool, jogSettings } from '../src/core/jog.js';
+import { jogDeck, jogPool, jogSeconds, jogSettings, jogStep } from '../src/core/jog.js';
 import { drawFind } from '../src/core/finds.js';
 
 const NOW = 1_800_000_000_000;
@@ -115,6 +115,14 @@ for (let i = 0; i < 50; i++) {
   const deck = jogDeck(jogWords, jogWords[0], rng);
   assert.ok(deck.length === jogWords.length && deck[0].id !== jogWords[0].id, 'Jamais deux fois la même carte de suite');
 }
+const jogTalk = { ...emptyStore(), jog: { show: 'phrases' } };
+assert.ok(jogPool(jogTalk).length > 5 && jogPool(jogTalk).every(p => p.chapterId === 'saluer'), 'Les phrases commencent au premier chapitre');
+assert.ok(jogSeconds({ show: 'phrases', pace: 1 }) > jogSeconds({ show: 'words', pace: 1 }), 'Une phrase reste plus longtemps');
+const asked = { deck: jogDeck(jogWords, null, rng), index: 0, solved: false, turn: 0 };
+const solved = jogStep(asked, jogWords, rng);
+assert.ok(solved.solved && solved.index === 0, 'La réponse arrive avant la carte suivante');
+assert.ok(!jogStep(solved, jogWords, rng).solved && jogStep(solved, jogWords, rng).index === 1);
+assert.equal(jogStep({ ...solved, index: jogWords.length - 1 }, jogWords, rng).index, 0, 'Le défilé ne s’arrête jamais');
 const guessed = forgetGuessedCombos({ ...known, skills: { ...known.skills, 'h-しょ': { s: 2, due: 0 }, 'h-きゃ': { s: 5, due: 0 } } });
 assert.ok(!guessed.skills['h-しょ'] && guessed.skills['h-きゃ'] && guessed.skills['h-あ'], 'Seules les combinaisons devinées sont à réapprendre');
 assert.equal(forgetGuessedCombos({ ...guessed, skills: { 'h-しょ': { s: 1, due: 0 } } }).skills['h-しょ'].s, 1, 'Une seule remise à zéro');

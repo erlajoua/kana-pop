@@ -8,7 +8,7 @@ chaque mot que tu sais lire allume la sienne pour de bon.
 - **Spam** : blocs au choix, sans fin, depuis l'accueil.
 - **Consolider** : uniquement les kana fragiles.
 - **Phrases** : dix chapitres, du « bonjour » au restaurant. Règle, phrase mot à mot, puis exercices. La lecture reste écrite sous les kana inconnus.
-- **Course** : kana ou mots en très gros qui défilent tout seuls, écran allumé, voix en option par-dessus la musique.
+- **Course** : kana, mots ou phrases en très gros, d'abord seuls puis avec la réponse, écran allumé, voix en option par-dessus la musique.
 - **Défis** : six jeux à records, et trois missions toujours renouvelées.
 - **Ligne** : entraînement libre sur les stations choisies (reconnaître, écrire, mots).
 - **Couleurs** : rose pour les hiragana, bleu pour les katakana, partout.

@@ -252,18 +252,30 @@ nav [aria-current]{color:var(--lamp)}
 .draw-actions{min-height:56px;display:flex;gap:6px;width:100%;justify-content:space-between}
 .draw-actions .plain{font-size:15px;padding:13px 8px}
 
-.jog{position:relative;height:100dvh;background:#fff;color:#000;display:grid;grid-template-rows:1fr auto auto auto;overflow:hidden;cursor:pointer;user-select:none;-webkit-user-select:none}
+.jog{position:fixed;z-index:6;inset:0;background:#fff;color:#000;display:grid;grid-template-rows:minmax(0,1fr) auto auto auto;overflow:hidden;cursor:pointer;user-select:none;-webkit-user-select:none}
 .jog .round-btn{position:absolute;z-index:1;top:calc(12px + env(safe-area-inset-top));left:14px;width:52px;height:52px}
-.jog-card{--size:min(92vw / var(--letters),50dvh);display:grid;place-content:center;justify-items:center;text-align:center;padding:calc(64px + env(safe-area-inset-top)) 0 0;gap:1dvh}
+.jog-card{--size:min(92vw / var(--letters),48dvh / var(--lines));display:grid;place-content:center;justify-items:center;text-align:center;padding:calc(64px + env(safe-area-inset-top)) 0 0;gap:1dvh}
 .jog-face{font:900 var(--size)/1.05 'Noto Sans JP',sans-serif;max-width:calc(var(--letters) * var(--size) + 2px);line-break:strict;overflow-wrap:anywhere}
 .jog-sound{font-weight:900;font-size:min(26vw,16dvh);line-height:1}
 .jog-fr{font-weight:900;font-size:min(9vw,7dvh);line-height:1.1;padding:0 12px;text-wrap:balance}
 .jog-card:has(.jog-fr) .jog-sound{font-size:min(13vw,10dvh)}
+.jog-answer{display:grid;gap:1dvh;visibility:hidden}.is-solved .jog-answer{visibility:visible}
+.is-phrase .jog-face{max-width:98vw;display:flex;flex-wrap:wrap;justify-content:center;gap:0 .12em;line-height:1.2}
+.jog.is-phrase .jog-answer .jog-sound{font-size:min(8.5vw,8dvh);line-height:1.15;padding:0 12px;text-wrap:balance}
 .jog-note{text-align:center;font-size:15px;color:var(--muted);padding:8px 20px;min-height:40px}
 .jog-time{height:12px;background:var(--rule)}
 .jog-time i{display:block;height:100%;background:#000;transform-origin:left;animation:jog-time linear both}
 .is-paused .jog-time i{animation:none}.is-paused .jog-card{opacity:.35}
 .jog-family{background:var(--family);color:var(--ink);font-weight:900;font-size:26px;text-align:center;padding:12px 0 calc(12px + env(safe-area-inset-bottom))}
+@media (orientation:landscape) and (max-height:520px){
+  .jog-card{--size:min(50vw / var(--letters),64dvh / var(--lines));grid-template-columns:58vw 38vw;padding:0;align-items:center}
+  .is-phrase .jog-face{max-width:58vw}
+  .jog-sound{font-size:min(14vw,34dvh)}
+  .jog-card:has(.jog-fr) .jog-sound{font-size:min(5vw,14dvh)}.jog-fr{font-size:min(4.5vw,11dvh)}
+  .jog.is-phrase .jog-answer .jog-sound{font-size:min(4vw,10dvh)}
+  .jog-note{min-height:0;padding:4px 20px}
+  .jog-family{font-size:18px;padding:6px 0 calc(6px + env(safe-area-inset-bottom))}
+}
 @keyframes jog-time{from{transform:scaleX(0)}}
 
 .phrase{display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-start;gap:8px 7px}
