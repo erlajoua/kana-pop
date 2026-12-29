@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import { ARCADE, STORE_KEY, LEGACY_STORE_KEY } from '../src/conf.js';
 import { kana, kanaById } from '../src/data/kana.js';
+import { jogLetters } from '../src/core/jog.js';
 import { phraseById } from '../src/data/phrases.js';
 import { wordById, words } from '../src/data/words.js';
 
@@ -169,6 +170,45 @@ for (let i = 0; i < 14; i++) {
 }
 await button('Arrêter').click();
 await button('Retour à la rue').click();
+
+await tab('Course');
+await page.getByRole('button', { name: '3 s', exact: true }).click();
+await button('Lancer le défilé').click();
+const jogItem = () => page.locator('.jog').getAttribute('data-item');
+const jogFirst = await jogItem();
+if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/jog-kana.png` });
+await page.waitForFunction(id => document.querySelector('.jog').dataset.item !== id, jogFirst, { timeout: 3600 });
+await page.locator('.jog').click({ position: { x: 190, y: 400 } });
+const jogHeld = await jogItem();
+await page.waitForTimeout(3400);
+assert.equal(await jogItem(), jogHeld, 'La pause arrête le défilé');
+await page.locator('.jog').click({ position: { x: 190, y: 400 } });
+await page.waitForFunction(id => document.querySelector('.jog').dataset.item !== id, jogHeld, { timeout: 3600 });
+for (const [width, height] of [[320, 568], [390, 844], [844, 390]]) {
+  await page.setViewportSize({ width, height });
+  const spill = await page.evaluate(list => {
+    const [card, face, sound] = ['card', 'face', 'sound'].map(n => document.querySelector(`.jog-${n}`));
+    const fr = card.appendChild(document.createElement('p'));
+    fr.className = 'jog-fr';
+    const bad = list.filter(([char, romaji, meaning, letters]) => {
+      card.style.setProperty('--letters', letters);
+      face.textContent = char; sound.textContent = romaji; fr.textContent = meaning || '';
+      return face.scrollWidth > innerWidth || sound.scrollWidth > innerWidth || face.getBoundingClientRect().top < 0
+        || (meaning ? fr : sound).getBoundingClientRect().bottom > document.querySelector('.jog-note').getBoundingClientRect().top + 1;
+    }).map(([char]) => char);
+    fr.remove();
+    return bad;
+  }, [...kana, ...words].map(k => [k.char, k.romaji, k.fr, jogLetters(k.char)]));
+  if (spill.length) errors.push(`Course ${width}×${height}, dépasse : ${spill.join(' ')}`);
+}
+await page.setViewportSize({ width: 390, height: 844 });
+await button('Arrêter').click();
+await page.getByRole('button', { name: 'Mots', exact: true }).click();
+await button('Tout prendre').click();
+await button('Lancer le défilé').click();
+if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/jog-word.png` });
+await button('Arrêter').click();
+if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/jog-tab.png` });
 
 const shot = async name => { if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${name}.png` }); };
 const fits = async where => assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${where} dépasse de l’écran`);

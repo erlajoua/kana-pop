@@ -10,6 +10,7 @@ import { kanaCard, revealTime, wordCard } from '../src/core/cards.js';
 import { arcadeCard, cardSeconds, isArcadeOpen, pointsFor } from '../src/core/arcade.js';
 import { fillMissions, progressMissions } from '../src/core/missions.js';
 import { answerScan, applyScan, scanCard, startScan } from '../src/core/scan.js';
+import { jogDeck, jogPool, jogSettings } from '../src/core/jog.js';
 import { drawFind } from '../src/core/finds.js';
 
 const NOW = 1_800_000_000_000;
@@ -104,6 +105,15 @@ for (const mode of ['quiz', 'draw', 'mixed', 'words']) {
     }
   }
   if (mode !== 'words') assert.ok(combos.every(k => learner.skills[k.id]), `Toutes les combinaisons finissent par arriver en ${mode}`);
+}
+assert.deepEqual(jogSettings(emptyStore()).blocks, ['voyelles']);
+assert.deepEqual(jogSettings({ ...known, script: 'hiragana' }).blocks, ['voyelles', 'k-s', 't-n'], 'La course reprend les blocs commencés');
+assert.equal(jogPool({ ...emptyStore(), script: 'hiragana' }).length, 5);
+const jogWords = jogPool({ ...emptyStore(), jog: { blocks: ['voyelles', 'k-s'], show: 'words' } });
+assert.ok(jogWords.length > 5 && jogWords.every(w => w.fr));
+for (let i = 0; i < 50; i++) {
+  const deck = jogDeck(jogWords, jogWords[0], rng);
+  assert.ok(deck.length === jogWords.length && deck[0].id !== jogWords[0].id, 'Jamais deux fois la même carte de suite');
 }
 const guessed = forgetGuessedCombos({ ...known, skills: { ...known.skills, 'h-しょ': { s: 2, due: 0 }, 'h-きゃ': { s: 5, due: 0 } } });
 assert.ok(!guessed.skills['h-しょ'] && guessed.skills['h-きゃ'] && guessed.skills['h-あ'], 'Seules les combinaisons devinées sont à réapprendre');

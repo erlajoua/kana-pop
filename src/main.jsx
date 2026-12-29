@@ -12,6 +12,8 @@ import { buildWave, freeCards } from './core/wave.js';
 import { units } from './data/kana.js';
 import { Challenges } from './ui/Challenges.jsx';
 import { Home } from './ui/Home.jsx';
+import { Jog } from './ui/Jog.jsx';
+import { JogScreen } from './ui/JogScreen.jsx';
 import { Line } from './ui/Line.jsx';
 import { Notebook } from './ui/Notebook.jsx';
 import { Phrases } from './ui/Phrases.jsx';
@@ -24,7 +26,7 @@ import { unlockAudio } from './core/audioContext.js';
 import { useStore } from './ui/useStore.js';
 import './styles.css';
 
-const NAV = [['home', 'Rue', 'まち'], ['phrases', 'Phrases', 'はなす'], ['challenges', 'Défis', 'ゲーム'], ['line', 'Ligne', 'えき'], ['notebook', 'Carnet', 'ノート']];
+const NAV = [['home', 'Rue', 'まち'], ['phrases', 'Phrases', 'はなす'], ['jog', 'Course', 'はしる'], ['challenges', 'Défis', 'ゲーム'], ['line', 'Ligne', 'えき'], ['notebook', 'Carnet', 'ノート']];
 
 function App() {
   const [store, commit] = useStore();
@@ -83,7 +85,9 @@ function App() {
       {view === 'notebook' && <Notebook store={store} commit={commit} onPickWord={setWord} />}
       {view === 'phrases' && <Phrases store={store} onPlay={play} />}
       {view === 'play' && session.kind === 'phrases' && <Talk key={session.key} store={store} commit={commit} session={session} onEnd={finish} />}
-      {view === 'play' && session.kind !== 'phrases' && <Play key={session.key} store={store} commit={commit} session={session} onEnd={finish} />}
+      {view === 'jog' && <Jog store={store} commit={commit} onPlay={play} />}
+      {view === 'play' && session.kind === 'jog' && <JogScreen key={session.key} session={session} onEnd={() => goTo('jog')} />}
+      {view === 'play' && !['phrases', 'jog'].includes(session.kind) && <Play key={session.key} store={store} commit={commit} session={session} onEnd={finish} />}
       {view === 'result' && <Result key={session.key} store={store} result={result} onAgain={again} onNext={nextWave} onHome={() => goTo(homeOf(session.kind))} />}
     </main>
     {tabbed && <nav aria-label="Navigation">{NAV.map(([id, name, glyph]) => <button key={id} aria-current={view === id ? 'page' : undefined} onClick={() => goTo(id)}>

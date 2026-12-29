@@ -71,6 +71,14 @@ export const TICK_MS = 100;
 export const FREE_MODES = [
   { id: 'quiz', name: 'Reconnaître' }, { id: 'draw', name: 'Écrire' }, { id: 'mixed', name: 'Les deux' }, { id: 'words', name: 'Mots' }
 ];
+export const JOG = {
+  defaults: { show: 'kana', seconds: 4, voice: true },
+  shows: [{ id: 'kana', name: 'Kana' }, { id: 'words', name: 'Mots' }],
+  speeds: [3, 4, 6],
+  lettersPerLine: 4,
+  minLetters: 1
+};
+export const AUDIO_SESSION = { alone: 'playback', withMusic: 'ambient' };
 export const SCRIPTS = [
   { id: 'hiragana', name: 'Hiragana', sample: 'あ' }, { id: 'katakana', name: 'Katakana', sample: 'ア' }, { id: 'both', name: 'Les deux', sample: 'あア' }
 ];
