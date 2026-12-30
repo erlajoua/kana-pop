@@ -8,6 +8,7 @@ import { progressMissions } from './core/missions.js';
 import { pick } from './core/random.js';
 import { applyScan, startScan } from './core/scan.js';
 import { buildMix } from './core/phraseCards.js';
+import { buildVocab } from './core/vocab.js';
 import { buildTalk } from './core/talk.js';
 import { buildWave, freeCards } from './core/wave.js';
 import { units } from './data/kana.js';
@@ -27,7 +28,7 @@ import { unlockAudio } from './core/audioContext.js';
 import { useStore } from './ui/useStore.js';
 import './styles.css';
 
-const NAV = [['home', 'Rue', 'まち'], ['phrases', 'Phrases', 'はなす'], ['jog', 'Course', 'はしる'], ['challenges', 'Défis', 'ゲーム'], ['line', 'Ligne', 'えき'], ['notebook', 'Carnet', 'ノート']];
+const NAV = [['home', 'Rue', 'まち'], ['phrases', 'Parler', 'はなす'], ['jog', 'Course', 'はしる'], ['challenges', 'Défis', 'ゲーム'], ['line', 'Ligne', 'えき'], ['notebook', 'Carnet', 'ノート']];
 
 function App() {
   const [store, commit] = useStore();
@@ -45,8 +46,10 @@ function App() {
   const scan = () => { commit({ welcomed: true }); play({ kind: 'scan', scan: startScan(store.script) }); };
   const nextWave = () => (session.kind === 'phrases'
     ? play({ ...session, cards: session.mix ? buildMix(store) : buildTalk(store, session.chapterId, Date.now(), Math.random, session.course) })
+    : session.kind === 'vocab'
+    ? play({ ...session, cards: buildVocab(store, session.themeId, Date.now()) })
     : play({ kind: 'wave', cards: buildWave(store, Date.now()).cards }));
-  const homeOf = kind => (kind === 'phrases' ? 'phrases' : 'home');
+  const homeOf = kind => (['phrases', 'vocab'].includes(kind) ? 'phrases' : 'home');
   const surprise = () => play({ kind: 'arcade', game: pick(ARCADE.filter(g => isArcadeOpen(g, store))) });
   const again = () => (session.kind === 'free'
     ? play({ ...session, cards: freeCards(store, session.unitIds, units, session.mode) })

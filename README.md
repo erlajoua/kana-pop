@@ -7,6 +7,7 @@ chaque mot que tu sais lire allume la sienne pour de bon.
 - **Test éclair** : replace au bon endroit après une pause, sans refaire les stations.
 - **Spam** : blocs au choix, sans fin, depuis l'accueil.
 - **Consolider** : uniquement les kana fragiles.
+- **Mots** : reconnaissance par thèmes (23), avec un jeu où le mot disparaît aussitôt. Uniquement des mots déjà lisibles.
 - **Phrases** : dix chapitres, du « bonjour » au restaurant. Règle, phrase mot à mot, puis exercices. La lecture reste écrite sous les kana inconnus.
 - **Particules** : dans le même onglet, onze leçons, aussi glissées dans les sessions, un défi, les missions et la course (は, を, か, の, に, で, が…) avec l'explication à chaque réponse, et un mélange de toutes.
 - **Course** : kana, mots ou phrases en très gros, d'abord seuls puis avec la réponse, écran allumé, voix en option par-dessus la musique.

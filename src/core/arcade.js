@@ -3,6 +3,7 @@ import { currentUnit, levelOf, readableWords, seenKana } from './progress.js';
 import { kanaById, units } from '../data/kana.js';
 import { kanaCard, wordCard } from './cards.js';
 import { canMix, mixPool, phraseLevel, talkCard } from './phraseCards.js';
+import { vocabCard } from './vocab.js';
 import { pick } from './random.js';
 
 const MIN_POOL = 5;
@@ -22,6 +23,10 @@ export function arcadeCard(game, store, previousId, rng = Math.random) {
     const list = readableWords(store);
     const others = list.filter(w => w.id !== previousId);
     return wordCard('build', pick(others.length ? others : list, rng), list, rng);
+  }
+  if (kind === 'flash') {
+    const others = readableWords(store).filter(w => w.id !== previousId);
+    return vocabCard('flash', pick(others, rng), store, rng);
   }
   if (kind === 'gap') {
     const others = mixPool(store).filter(p => p.id !== previousId);

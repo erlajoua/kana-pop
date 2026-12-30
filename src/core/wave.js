@@ -1,12 +1,13 @@
 import { FREE, WAVE, COMEBACK_AFTER, COMEBACK_MIN_KANA, COMEBACK_REVIEWS } from '../conf.js';
 import {
-  currentUnit, dueKana, fragileKana, inScript, isLit, isSeen, levelOf, readableWords, seenKana
+  currentUnit, dueKana, fragileKana, inScript, isLit, isSeen, levelOf, seenKana
 } from './progress.js';
 import { kanaById } from '../data/kana.js';
 import { words } from '../data/words.js';
 import { talkCard, waveParticles } from './phraseCards.js';
 import { kanaCard, wordCard } from './cards.js';
 import { shuffle } from './random.js';
+import { vocabCard } from './vocab.js';
 
 export const isComeback = (store, now) =>
   Boolean(store.lastPlayed) && now - store.lastPlayed >= COMEBACK_AFTER && seenKana(store).length >= COMEBACK_MIN_KANA;
@@ -116,7 +117,7 @@ export function requeue(cards, index, store, rng = Math.random) {
   const again = card.phrase
     ? talkCard(card.kind, card.phrase, rng)
     : card.word
-    ? wordCard(card.kind, card.word, readableWords(store), rng)
+    ? vocabCard(card.kind, card.word, store, rng)
     : kanaCard(card.kind === 'draw' ? 'draw' : 'read', card.kana, seenKana(store), rng);
   const at = Math.min(cards.length, index + WAVE.retryGap);
   return [...cards.slice(0, at), { ...again, retries }, ...cards.slice(at)];

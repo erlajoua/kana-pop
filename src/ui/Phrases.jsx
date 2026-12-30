@@ -4,6 +4,7 @@ import { say } from '../core/audio.js';
 import { buildMix, canMix } from '../core/phraseCards.js';
 import { buildTalk, chaptersOf, chapterState, currentChapter } from '../core/talk.js';
 import { Phrase } from './Phrase.jsx';
+import { Vocab } from './Vocab.jsx';
 
 const LEAD = {
   phrases: 'Tu peux avancer ici en même temps que les kana. Ceux que tu n’as pas encore appris ont leur lecture écrite dessous.',
@@ -12,7 +13,7 @@ const LEAD = {
 const FIRST = { phrases: 'Apprendre mes premières phrases', particles: 'Apprendre ma première particule' };
 const ALL_SEEN = { phrases: 'Tu as vu toutes les phrases', particles: 'Tu as vu toutes les particules' };
 
-export function Phrases({ store, commit, onPlay }) {
+function Chapters({ store, onPlay }) {
   const { course } = store;
   const list = chaptersOf(course);
   const here = currentChapter(store, course);
@@ -22,11 +23,7 @@ export function Phrases({ store, commit, onPlay }) {
   const started = list.some(c => chapterState(store, c).seen);
   const mixable = canMix(store);
 
-  return <div className="page">
-    <h1>Phrases</h1>
-    <div className="segmented small" role="group" aria-label="Ce que tu veux apprendre">
-      {COURSES.map(c => <button key={c.id} aria-pressed={course === c.id} onClick={() => { commit({ course: c.id }); setOpen(null); }}>{c.name}</button>)}
-    </div>
+  return <>
     <p className="lead">{LEAD[course]}</p>
     <button className="primary wide start" onClick={() => play(null)}>
       {here ? started ? 'Continuer' : FIRST[course] : 'Tout réviser'}
@@ -52,5 +49,15 @@ export function Phrases({ store, commit, onPlay }) {
         </li>;
       })}
     </ol>
+  </>;
+}
+
+export function Phrases({ store, commit, onPlay }) {
+  return <div className="page">
+    <h1>Parler</h1>
+    <div className="segmented small" role="group" aria-label="Ce que tu veux apprendre">
+      {COURSES.map(c => <button key={c.id} aria-pressed={store.course === c.id} onClick={() => commit({ course: c.id })}>{c.name}</button>)}
+    </div>
+    {store.course === 'words' ? <Vocab store={store} onPlay={onPlay} /> : <Chapters key={store.course} store={store} onPlay={onPlay} />}
   </div>;
 }

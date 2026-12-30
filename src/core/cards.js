@@ -55,13 +55,25 @@ function readingDecoys(word, rng) {
   return [...out];
 }
 
-export function wordCard(kind, word, pool, rng = Math.random) {
+const bare = fr => fr.replace(/ ?\(.*\)/, '');
+const likeness = (a, b) => [...a.char].filter(c => b.char.includes(c)).length + (a.char.length === b.char.length ? 1 : 0);
+
+function writtenDecoys(word, pool, spare, rng) {
+  const others = list => shuffle(list.filter(w => w.script === word.script && w.id !== word.id && bare(w.fr) !== bare(word.fr)), rng)
+    .sort((a, b) => likeness(b, word) - likeness(a, word));
+  return [...new Set([...others(pool), ...others(spare), ...others(words)].map(w => w.char))].slice(0, CHOICE_COUNT - 1);
+}
+
+export function wordCard(kind, word, pool, rng = Math.random, spare = []) {
   const card = { id: word.id, kind, word };
   if (kind === 'wordRead') {
     return { ...card, answer: word.romaji, choices: shuffle([word.romaji, ...readingDecoys(word, rng)], rng) };
   }
-  if (kind === 'meaning') {
-    const meanings = [...new Set([...shuffle(pool, rng), ...shuffle(words, rng)].map(w => w.fr))].filter(fr => fr !== word.fr);
+  if (kind === 'wordFind') {
+    return { ...card, answer: word.char, choices: shuffle([word.char, ...writtenDecoys(word, pool, spare, rng)], rng) };
+  }
+  if (['meaning', 'flash', 'wordHear'].includes(kind)) {
+    const meanings = [...new Set([...shuffle(pool, rng), ...shuffle(words, rng)].map(w => w.fr))].filter(fr => bare(fr) !== bare(word.fr));
     return { ...card, answer: word.fr, choices: shuffle([word.fr, ...meanings.slice(0, CHOICE_COUNT - 1)], rng) };
   }
   const own = word.tokens.map(t => t.char);

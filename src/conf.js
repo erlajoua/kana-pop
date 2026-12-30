@@ -33,7 +33,9 @@ export const FIND_GUARANTEED_AFTER = 4;
 
 export const REVEAL_MS = { known: 1200, fragile: 2200, combo: 2800, word: 2600, phrase: 3600, scan: 500, arcadeRight: 600, arcadeWrong: 2400 };
 export const TALK = { newPhrases: 3, reviewsWithNew: 3, reviewsAlone: 8, buildDecoys: 2, mix: 12, mixFrom: 6, waveReviews: 2, lessonPace: 2 };
-export const COURSES = [{ id: 'phrases', name: 'Phrases' }, { id: 'particles', name: 'Particules' }];
+export const VOCAB = { newWords: 4, reviewsWithNew: 4, reviewsAlone: 12, kinds: ['flash', 'wordFind', 'wordHear', 'meaning'] };
+export const FLASH = { byLevel: [1600, 1300, 1000, 800], step: 30, min: 300 };
+export const COURSES = [{ id: 'words', name: 'Mots' }, { id: 'phrases', name: 'Phrases' }, { id: 'particles', name: 'Particules' }];
 export const PARTICLE_CHOICES = ['を', 'に', 'で', 'の'];
 export const SKIP_GUARD_MS = 300;
 export const CHOICE_COUNT = 4;
@@ -54,7 +56,8 @@ export const ARCADE = [
   { id: 'fonts', name: 'Néons tordus', jp: '文字', rule: 'Les kana comme dans la vraie rue, dans toutes les écritures. Trois erreurs permises.', lives: 3, perCard: 8, perCardMin: 3, perCardStep: 0.1, kinds: ['read'], signFont: true },
   { id: 'signs', name: 'Peintre d’enseignes', jp: '看板', rule: 'Recompose le mot kana par kana. Trois erreurs permises.', lives: 3, kinds: ['build'], needsWords: 4 },
   { id: 'family', name: 'Deux familles', jp: '仲間', rule: 'Hiragana ou katakana ? Les couleurs sont cachées. Trois erreurs permises.', lives: 3, perCard: 5, perCardMin: 1.6, perCardStep: 0.08, kinds: ['family'] },
-  { id: 'particles', name: 'Le petit mot', jp: 'てにをは', rule: 'Trouve la particule qui manque dans la phrase. Trois erreurs permises.', lives: 3, perCard: 14, perCardMin: 6, perCardStep: 0.2, kinds: ['gap'], needsPhrases: 6 }
+  { id: 'particles', name: 'Le petit mot', jp: 'てにをは', rule: 'Trouve la particule qui manque dans la phrase. Trois erreurs permises.', lives: 3, perCard: 14, perCardMin: 6, perCardStep: 0.2, kinds: ['gap'], needsPhrases: 6 },
+  { id: 'flash', name: 'Coup d’œil', jp: 'ちらり', rule: 'Le mot apparaît une seconde, puis disparaît. Que veut-il dire ? Trois erreurs permises.', lives: 3, kinds: ['flash'], needsWords: 8 }
 ];
 
 export const MISSIONS = [

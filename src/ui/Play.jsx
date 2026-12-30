@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { FAMILIES, KNOWN_LEVEL, SKIP_GUARD_MS, TICK_MS } from '../conf.js';
+import { flashTime } from '../core/vocab.js';
 import { introducePhrase } from '../core/phraseCards.js';
 import { applyAnswer, introduce, levelOf, touchDay } from '../core/progress.js';
 import { arcadeCard, cardSeconds, multiplier, pointsFor } from '../core/arcade.js';
@@ -20,8 +21,11 @@ import { SpeakerIcon } from './SpeakerIcon.jsx';
 const ASK = {
   read: 'Quel son ?', find: 'Quel kana ?', listen: 'Qu’as-tu entendu ?',
   wordRead: 'Comment ça se lit ?', meaning: 'Que veut dire ce mot ?', build: 'Écris ce mot',
-  family: 'Quelle famille ?'
+  family: 'Quelle famille ?', flash: 'Vite, que veut dire ce mot ?', wordHear: 'Écoute. Que veut dire ce mot ?', wordFind: 'Quel est ce mot ?'
 };
+
+const WRITTEN = ['find', 'listen', 'build', 'wordFind'];
+const isHeard = card => ['listen', 'wordHear'].includes(card.kind);
 
 const firstState = session => ({
   cards: session.cards || [], index: 0, scan: session.scan || null,
@@ -42,6 +46,7 @@ export function Play({ store, commit, session, onEnd }) {
   const [status, setStatus] = useState('ask');
   const [picked, setPicked] = useState(null);
   const [built, setBuilt] = useState([]);
+  const [gone, setGone] = useState(false);
   const [clock, setClock] = useState(game?.clock || cardSeconds(game || {}, 0));
   const ended = useRef(false);
   const card = run.cards[run.index];
@@ -63,7 +68,7 @@ export function Play({ store, commit, session, onEnd }) {
   useEffect(() => {
     if (status !== 'ask') return;
     if (isArcade || isScan) prepare(subject);
-    if (card.kind === 'listen' || (store.sound && ['intro', 'draw', 'build', 'show'].includes(card.kind))) speak();
+    if (isHeard(card) || (store.sound && ['intro', 'draw', 'build', 'show', 'wordShow'].includes(card.kind))) speak();
   }, [run.index]);
 
   function answer(choice, forced) {
@@ -84,7 +89,7 @@ export function Play({ store, commit, session, onEnd }) {
       });
     }
     if (store.effects) (ok ? effects.right(combo) : effects.wrong());
-    if (store.sound && card.kind !== 'listen') speak();
+    if (store.sound && !isHeard(card)) speak();
 
     setPicked(choice);
     setStatus(ok ? 'right' : 'wrong');
@@ -121,8 +126,15 @@ export function Play({ store, commit, session, onEnd }) {
     setStatus('ask');
     setPicked(null);
     setBuilt([]);
+    setGone(false);
     if (game?.perCard) setClock(cardSeconds(game, state.answered));
   }
+
+  useEffect(() => {
+    if (card.kind !== 'flash') return undefined;
+    const timer = setTimeout(() => setGone(true), isArcade ? flashTime(0, run.index) : card.flashMs);
+    return () => clearTimeout(timer);
+  }, [run.index]);
 
   const isFragile = Boolean(card.kana) && levelOf(store, card.kana.id) <= KNOWN_LEVEL;
   const reveal = status === 'ask' ? null : revealTime(card, status, { isArcade, isScan, isFragile });
@@ -169,12 +181,13 @@ export function Play({ store, commit, session, onEnd }) {
     }
   }
 
+  const isFlashing = card.kind === 'flash' && !gone;
   useEffect(() => {
     const onKey = event => {
       if (event.repeat) return;
-      if (event.key === 'Enter' && (['intro', 'show'].includes(card.kind) || status === 'wrong')) { event.preventDefault(); next(); }
+      if (event.key === 'Enter' && (['intro', 'show', 'wordShow'].includes(card.kind) || status === 'wrong')) { event.preventDefault(); next(); }
       const choice = card.choices[Number(event.key) - 1];
-      if (choice && card.kind !== 'build') answer(choice);
+      if (choice && card.kind !== 'build' && !(isFlashing && status === 'ask')) answer(choice);
       if (choice && card.kind === 'build' && !built.some(b => b.slot === Number(event.key) - 1)) place(choice, Number(event.key) - 1);
       if (event.key === 'Backspace' && card.kind === 'build' && status === 'ask') setBuilt(b => b.slice(0, -1));
     };
@@ -190,7 +203,7 @@ export function Play({ store, commit, session, onEnd }) {
   const size = [...face].length;
   const faceSize = card.kind === 'find' ? 'latin' : size > 6 ? 'xs' : size > 4 ? 'sm' : size > 2 ? 'md' : size > 1 ? 'lg' : 'xl';
   const panelFont = game?.signFont ? { fontFamily: `'${signFont(`${card.id}${run.index}`)}'` } : undefined;
-  const secret = card.kind === 'listen' && status === 'ask';
+  const secret = status === 'ask' && (isHeard(card) || (card.kind === 'flash' && gone));
   const mult = multiplier(run.combo);
 
   return <section className={`play play-${kind} is-${status}`} data-kind={card.kind} data-answer-id={card.id} onClick={skip}>
@@ -232,7 +245,16 @@ export function Play({ store, commit, session, onEnd }) {
     {card.kind === 'show' && <ShowCard card={card} store={store} onSpeak={speak} onNext={next} />}
     {card.kind === 'gap' && <QuizCard card={card} store={store} status={status} picked={picked} onSpeak={speak} onAnswer={answer} />}
 
-    {!['intro', 'draw', 'show', 'gap'].includes(card.kind) && <>
+    {card.kind === 'wordShow' && <div className="intro">
+      <p className="ask">Nouveau mot</p>
+      <button className={`lightbox on of-${script}`} onClick={speak} aria-label="Écouter"><span className={`face ${faceSize}`} lang="ja">{card.word.char}</span><Family script={script} /></button>
+      <p className="intro-sound word">{card.word.romaji}</p>
+      <p className="phrase-fr">{card.word.fr}</p>
+      {card.word.kanji && <p className="intro-tip why">Dans la rue, on l’écrit souvent <b lang="ja">{card.word.kanji}</b>.</p>}
+      <button className="primary wide" onClick={next}>C’est vu</button>
+    </div>}
+
+    {!['intro', 'draw', 'show', 'gap', 'wordShow'].includes(card.kind) && <>
       <p className="ask">{ASK[card.kind]}</p>
       {card.kind === 'build'
         ? <div className="build">
@@ -245,16 +267,17 @@ export function Play({ store, commit, session, onEnd }) {
             <div className="slots expected" lang="ja">{card.word.tokens.map((t, i) => <span key={i} className={`of-${script}`}>{t.char}</span>)}</div>
           </>}
         </div>
-        : <button className={`lightbox ${answeredWell ? 'on' : ''} ${status === 'wrong' ? 'off' : ''} ${card.kind === 'family' && status === 'ask' ? '' : `of-${script}`}`} onClick={() => card.kind !== 'family' && speak()} aria-label="Écouter">
+        : card.kind === 'wordFind' ? <p className="build-meaning solo">{card.word.fr}</p>
+        : <button className={`lightbox ${answeredWell ? 'on' : ''} ${status === 'wrong' ? 'off' : ''} ${card.kind === 'family' && status === 'ask' ? '' : `of-${script}`}`} onClick={() => card.kind !== 'family' && !(card.kind === 'flash' && status === 'ask') && speak()} aria-label="Écouter">
           <span className={`face ${secret ? 'latin' : faceSize}`} style={panelFont} lang={card.kind === 'find' ? undefined : 'ja'}>{secret ? '？' : face}</span>
           {(card.kind !== 'family' || status !== 'ask') && <Family script={script} />}
         </button>}
-      <div className={`choices of-${card.kind}`}>
+      <div className={`choices of-${card.kind} ${isFlashing && status === 'ask' ? 'waiting' : ''}`}>
         {card.choices.map((c, i) => {
           const used = card.kind === 'build' && built.some(b => b.slot === i);
           const verdict = status === 'ask' || card.kind === 'build' ? '' : c === card.answer ? 'right' : c === picked ? 'wrong' : 'faded';
-          const tile = ['find', 'listen', 'build'].includes(card.kind) ? script : card.kind === 'family' ? c : '';
-          return <button key={`${run.index}-${i}`} className={`${verdict} ${tile ? `tile of-${tile}` : ''}`} disabled={used || status !== 'ask'} lang={['find', 'listen', 'build'].includes(card.kind) ? 'ja' : undefined}
+          const tile = WRITTEN.includes(card.kind) ? script : card.kind === 'family' ? c : '';
+          return <button key={`${run.index}-${i}`} className={`${verdict} ${tile ? `tile of-${tile}` : ''}`} disabled={used || status !== 'ask'} lang={WRITTEN.includes(card.kind) ? 'ja' : undefined}
             onClick={() => (card.kind === 'build' ? place(c, i) : answer(c))}>{FAMILIES[c] || c}</button>;
         })}
       </div>
