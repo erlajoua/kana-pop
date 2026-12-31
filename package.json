@@ -7,12 +7,13 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "test": "node tests/kana.test.js && node tests/core.test.js && node tests/words.test.js && node tests/talk.test.js && node tests/vocab.test.js",
+    "test": "node tests/kana.test.js && node tests/core.test.js && node tests/words.test.js && node tests/talk.test.js && node tests/vocab.test.js && node tests/practice.test.js && node tests/sync.test.js",
     "test:ui": "node tests/ui.mjs",
     "build:voices": "node scripts/build-voices.mjs",
     "build:fonts": "./scripts/build-fonts.sh"
   },
   "dependencies": {
+    "@netlify/blobs": "^11.1.15",
     "@vitejs/plugin-react": "^4.3.4",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",

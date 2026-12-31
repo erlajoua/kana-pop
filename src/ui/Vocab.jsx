@@ -1,29 +1,33 @@
 import React, { useState } from 'react';
-import { ARCADE } from '../conf.js';
-import { isArcadeOpen } from '../core/arcade.js';
+import { RECENT } from '../conf.js';
 import { say } from '../core/audio.js';
 import { missingKana, readableWords } from '../core/progress.js';
-import { buildVocab, currentTheme, themeState, wordLevel } from '../core/vocab.js';
+import { buildVocab, currentTheme, spammableWords, themeState, vocabSpam, wordLevel, wordsToDrill } from '../core/vocab.js';
 import { themes } from '../data/themes.js';
+import { Lesson } from './Lesson.jsx';
+import { SpamBlocks } from './SpamBlocks.jsx';
 import { plural } from './signs.js';
 
-const FLASH_GAME = ARCADE.find(g => g.id === 'flash');
-
-export function Vocab({ store, onPlay }) {
+export function Vocab({ store, commit, onPlay }) {
   const [open, setOpen] = useState(null);
   const here = currentTheme(store);
   const readable = readableWords(store).length;
-  const flashable = isArcadeOpen(FLASH_GAME, store);
-  const play = themeId => onPlay({ kind: 'vocab', themeId, cards: buildVocab(store, themeId, Date.now()) });
+  const drilled = wordsToDrill(store, null);
+  const picks = store.picks.words || [RECENT];
+  const play = (themeId, options) => onPlay({ kind: 'vocab', themeId, cards: buildVocab(store, themeId, Date.now(), Math.random, options) });
+  const detail = drilled.length ? drilled.map(w => w.char).join(', ')
+    : here ? here.name : readable ? 'Tu as vu tous les mots que tu sais lire' : 'Tes premiers mots arrivent avec les voyelles';
 
-  return <>
-    <p className="lead">Reconnais les mots d’un coup d’œil, sans les déchiffrer. Seuls ceux que tu sais déjà lire te sont demandés.</p>
-    <button className="primary wide start" disabled={!readable} onClick={() => play(null)}>
-      {here ? 'Continuer' : readable ? 'Tout réviser' : 'Apprends d’abord quelques kana'}
-      <small>{here ? here.name : readable ? 'Tu as vu tous les mots que tu sais lire' : 'Tes premiers mots arrivent avec les voyelles'}</small>
-    </button>
-    <div className="pair one"><button disabled={!flashable} onClick={() => onPlay({ kind: 'arcade', game: FLASH_GAME })}>
-      <b>{FLASH_GAME.name}</b><span>{flashable ? 'Le mot apparaît, puis disparaît. De plus en plus vite.' : `Il te faut ${FLASH_GAME.needsWords} mots lisibles`}</span></button></div>
+  return <div className="page">
+    <h1>Mots</h1>
+    <Lesson title={here ? 'Continuer' : readable ? 'Tout réviser' : 'Apprends d’abord quelques kana'} detail={detail} disabled={!readable}
+      isDrill={drilled.length > 0} onPlay={() => play(null)} onSkip={here ? () => play(null, { force: true }) : null} />
+    <SpamBlocks unit="mots" selected={picks} onSelect={ids => commit(s => ({ ...s, picks: { ...s.picks, words: ids } }))}
+      recent={spammableWords(store, [RECENT]).length} count={spammableWords(store, picks).length}
+      blocks={themes.map(t => ({ id: t.id, label: t.name, sample: t.jp, size: spammableWords(store, [t.id]).length }))}
+      onSpam={() => onPlay(vocabSpam(store, picks))} />
+    <h2>Tous les thèmes</h2>
+    <p className="lead">Seuls les mots que tu sais déjà lire te sont demandés.</p>
     <ol className="chapters">
       {themes.map((t, i) => {
         const { all, readable: list, known, total } = themeState(store, t);
@@ -47,5 +51,5 @@ export function Vocab({ store, onPlay }) {
         </li>;
       })}
     </ol>
-  </>;
+  </div>;
 }

@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict';
-import { FLASH } from '../src/conf.js';
 import { kana } from '../src/data/kana.js';
 import { themes, themeOfWord } from '../src/data/themes.js';
 import { words } from '../src/data/words.js';
@@ -13,8 +12,10 @@ const bare = fr => fr.replace(/ ?\(.*\)/, '');
 const byAnswer = kind => new Map(words.map(w => [kind === 'wordFind' ? w.char : w.fr, w]));
 const checkCard = card => {
   if (card.kind === 'wordShow') return;
+  if (card.kind === 'build') { assert.ok(card.word.tokens.every(t => card.choices.includes(t.char))); return; }
   assert.equal(new Set(card.choices).size, 4, `${card.kind} ${card.id} : quatre choix différents attendus`);
   assert.equal(card.choices.filter(c => c === card.answer).length, 1);
+  if (card.kind === 'wordRead') return;
   const meanings = card.choices.map(c => bare(byAnswer(card.kind).get(c).fr));
   assert.equal(meanings.filter(m => m === bare(card.word.fr)).length, 1, `${card.id} : deux réponses possibles`);
 };
@@ -28,7 +29,7 @@ assert.equal(buildVocab(emptyStore(), null, NOW, rng).length, 0, 'Aucun mot tant
 let player = store;
 const first = buildVocab(player, null, NOW, rng);
 assert.equal(first[0].kind, 'wordShow');
-for (let i = 0; i < 200 && currentTheme(player); i++) {
+for (let i = 0; i < 500 && currentTheme(player); i++) {
   const shown = new Set();
   for (const card of buildVocab(player, null, NOW + i * 1000, rng)) {
     checkCard(card);
@@ -41,5 +42,5 @@ for (let i = 0; i < 200 && currentTheme(player); i++) {
 assert.equal(currentTheme(player), null);
 assert.ok(themes.every(t => themeState(player, t).fresh.length === 0));
 assert.ok(buildVocab(player, 'animaux', NOW, rng).every(c => themeOfWord.get(c.id).id === 'animaux'), 'Réviser un thème reste dans ce thème');
-assert.ok(flashTime(3) < flashTime(0) && flashTime(0, 500) === FLASH.min, 'Le mot disparaît de plus en plus vite');
-console.log(`✓ ${themes.length} thèmes de mots, reconnaissance et jeu éclair`);
+assert.ok(flashTime(3) < flashTime(0), 'Le mot disparaît de plus en plus vite');
+console.log(`✓ ${themes.length} thèmes de mots, reconnaissance et consolidation`);

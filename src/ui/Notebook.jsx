@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { FAMILIES, VOICE_CREDIT } from '../conf.js';
 import { unitsForScript } from '../data/kana.js';
 import { finds } from '../data/finds.js';
-import { levelOf, litWords } from '../core/progress.js';
+import { knownWords, levelOf } from '../core/progress.js';
 import { say } from '../core/audio.js';
 import { plural } from './signs.js';
 
@@ -22,7 +22,13 @@ function KanaTable({ store }) {
   </>;
 }
 
-function Settings({ store, commit }) {
+const syncText = state => {
+  if (!state) return 'Synchronisation en cours…';
+  const time = new Date(state.at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+  return state.ok ? `Synchronisée à ${time}. Ton tel et ton Mac avancent ensemble.` : 'Pas de réseau : tout est gardé ici et partira dès que possible.';
+};
+
+function Settings({ store, commit, syncState }) {
   const toggles = [
     ['sound', 'Voix automatique', 'Prononce chaque kana et chaque mot.'],
     ['effects', 'Effets sonores', 'Les notes montent quand tu enchaînes.'],
@@ -31,20 +37,21 @@ function Settings({ store, commit }) {
   return <div className="settings">
     {toggles.map(([key, name, help]) => <label key={key} className="toggle"><span><b>{name}</b><small>{help}</small></span>
       <input type="checkbox" checked={store[key]} onChange={e => commit({ [key]: e.target.checked })} /></label>)}
+    <p className="sync" role="status"><b>Progression partagée</b><small>{syncText(syncState)}</small></p>
     <p className="credits">Voix : {VOICE_CREDIT}.<br />Version {version}. {plural(store.days, 'jour')} de jeu.</p>
   </div>;
 }
 
-export function Notebook({ store, commit, onPickWord }) {
+export function Notebook({ store, commit, syncState }) {
   const [tab, setTab] = useState('kana');
-  const lit = litWords(store);
+  const known = knownWords(store);
   return <div className="page">
     <h1>Carnet</h1>
     <div className="tabs" role="tablist">{TABS.map(([id, name]) => <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)}>{name}</button>)}</div>
     {tab === 'kana' && <KanaTable store={store} />}
-    {tab === 'words' && (lit.length
-      ? <ul className="word-list">{lit.map(w => <li key={w.id} className={`of-${w.script}`}><button onClick={() => onPickWord(w)}><b lang="ja">{w.char}</b><span>{w.romaji}</span><em>{w.fr}</em></button></li>)}</ul>
-      : <p className="empty">Aucun mot pour l’instant. Les premiers arrivent dès les voyelles : lance une session depuis la rue.</p>)}
+    {tab === 'words' && (known.length
+      ? <ul className="word-list">{known.map(w => <li key={w.id} className={`of-${w.script}`}><button onClick={() => say(w)}><b lang="ja">{w.char}</b><span>{w.romaji}</span><em>{w.fr}</em></button></li>)}</ul>
+      : <p className="empty">Aucun mot pour l’instant. Les premiers arrivent dès les voyelles, dans l’onglet Mots.</p>)}
     {tab === 'finds' && <>
       <p className="lead">{store.finds.length} sur {finds.length}. Elles tombent au hasard en fin de session.</p>
       {finds.map(f => (store.finds.includes(f.id)
@@ -52,6 +59,6 @@ export function Notebook({ store, commit, onPickWord }) {
         : null))}
       {store.finds.length < finds.length && <p className="empty">Encore {finds.length - store.finds.length} à découvrir.</p>}
     </>}
-    {tab === 'settings' && <Settings store={store} commit={commit} />}
+    {tab === 'settings' && <Settings store={store} commit={commit} syncState={syncState} />}
   </div>;
 }

@@ -33,12 +33,7 @@ export const effects = {
     tone({ frequency: 150, slideTo: 80, length: 0.22, gain: 0.14, type: 'sine' });
     navigator.vibrate?.([30, 40, 30]);
   },
-  light(i = 0) {
-    tone({ frequency: 1800, at: i * 0.18, length: 0.03, gain: 0.05, type: 'square' });
-    tone({ frequency: note(i + 2), at: i * 0.18 + 0.04, length: 0.7, gain: 0.1 });
-  },
   win() {
     [0, 2, 3, 5].forEach((step, i) => tone({ frequency: note(step), at: i * 0.09, length: 0.6 }));
-  },
-  tick() { tone({ frequency: 1200, length: 0.03, gain: 0.04, type: 'square' }); }
+  }
 };

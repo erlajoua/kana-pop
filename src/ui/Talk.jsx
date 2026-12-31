@@ -1,8 +1,8 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { REVEAL_MS, SKIP_GUARD_MS, WAVE } from '../conf.js';
-import { multiplier } from '../core/arcade.js';
+import { REVEAL_MS, SKIP_GUARD_MS } from '../conf.js';
 import { hush, prepare, say } from '../core/audio.js';
 import { effects } from '../core/effects.js';
+import { noteAnswer } from '../core/mixups.js';
 import { introducePhrase, needsReading } from '../core/phraseCards.js';
 import { answerTalk, isRight, requeueTalk } from '../core/talk.js';
 import { Phrase } from './Phrase.jsx';
@@ -10,8 +10,8 @@ import { QuizCard, ShowCard } from './PhraseCards.jsx';
 import { SpeakerIcon } from './SpeakerIcon.jsx';
 
 const firstRun = cards => ({
-  cards, index: 0, answered: 0, right: 0, wrong: 0, combo: 0, best: 0, points: 0,
-  learned: [], lit: [], missed: [], missions: []
+  cards, index: 0, answered: 0, right: 0, wrong: 0, combo: 0, best: 0,
+  learned: [], missed: []
 });
 
 export function Talk({ store, commit, session, onEnd }) {
@@ -40,30 +40,27 @@ export function Talk({ store, commit, session, onEnd }) {
   function answer(choice) {
     if (status !== 'ask') return;
     const ok = isRight(card, choice);
-    let result = { earned: 0, missions: [] };
-    commit(previous => {
-      result = answerTalk(previous, card, ok, run.combo, Date.now());
-      return result.store;
-    });
+    const now = Date.now();
+    const latest = commit(previous => noteAnswer(answerTalk(previous, card, ok, now), card, choice, ok, now));
     if (store.effects) (ok ? effects.right(run.combo + 1) : effects.wrong());
     if (store.sound && card.kind !== 'listen') speak();
     const combo = ok ? run.combo + 1 : 0;
     setPicked(choice);
     setStatus(ok ? 'right' : 'wrong');
     setRun(r => ({
-      ...r, combo, best: Math.max(r.best, combo), points: r.points + result.earned,
+      ...r, combo, best: Math.max(r.best, combo),
       answered: r.answered + 1, right: r.right + (ok ? 1 : 0), wrong: r.wrong + (ok ? 0 : 1),
       missed: ok || r.missed.some(m => m.id === phrase.id) ? r.missed : [...r.missed, phrase],
-      missions: [...r.missions, ...result.missions],
-      cards: ok ? r.cards : requeueTalk(r.cards, r.index, WAVE.maxRetries, WAVE.retryGap)
+      cards: ok ? r.cards : requeueTalk(r.cards, r.index, latest)
     }));
   }
 
   function next() {
     if (ended.current) return;
     if (card.kind === 'show') commit(s => introducePhrase(s, phrase.id, Date.now()));
-    if (run.index + 1 >= run.cards.length) { end(run); return; }
-    setRun({ ...run, index: run.index + 1 });
+    const added = run.index + 1 >= run.cards.length ? session.more?.(store, card.id) || [] : [];
+    if (run.index + 1 >= run.cards.length + added.length) { end(run); return; }
+    setRun({ ...run, cards: [...run.cards, ...added], index: run.index + 1 });
     setStatus('ask');
     setPicked(null);
     setBuilt([]);
@@ -89,18 +86,16 @@ export function Talk({ store, commit, session, onEnd }) {
 
   const done = status !== 'ask';
   const isQuiz = ['meaning', 'listen', 'gap'].includes(card.kind);
-  const mult = multiplier(run.combo);
 
   return <section className={`play talk is-${status}`} data-kind={card.kind} data-answer-id={card.id} onClick={skip}>
     <div className="play-top">
       <button className="round-btn" onClick={() => end(run)} aria-label="Arrêter">✕</button>
-      <div className="lamps" aria-label={`Carte ${run.index + 1} sur ${run.cards.length}`}>
-        {run.cards.map((_, i) => <i key={i} className={i < run.index || (i === run.index && status === 'right') ? 'on' : i === run.index ? 'here' : ''} />)}</div>
+      {session.more ? <div className="count">{run.index + 1}</div> : <div className="lamps" aria-label={`Carte ${run.index + 1} sur ${run.cards.length}`}>
+        {run.cards.map((_, i) => <i key={i} className={i < run.index || (i === run.index && status === 'right') ? 'on' : i === run.index ? 'here' : ''} />)}</div>}
       <button className="round-btn" onClick={() => commit(s => ({ ...s, sound: !s.sound }))} aria-pressed={store.sound}
         aria-label={store.sound ? 'Couper la voix' : 'Activer la voix'}><SpeakerIcon on={store.sound} /></button>
     </div>
-    <div className="score" aria-live="off"><b>{run.points} W</b>
-      {run.combo >= 3 && <span key={run.combo} className={`combo x${mult}`}>{run.combo} d’affilée{mult > 1 ? `, ×${mult}` : ''}</span>}</div>
+    <div className="score" aria-live="off">{run.combo >= 3 && <span key={run.combo} className="combo">{run.combo} d’affilée</span>}</div>
 
     {card.kind === 'rule' && <div className="intro rule">
       <p className="talk-sign" lang="ja">{chapter.jp}</p>

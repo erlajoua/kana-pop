@@ -1,4 +1,4 @@
-import { KNOWN_LEVEL, SCAN } from '../conf.js';
+import { KNOWN_LEVEL, SCAN, STEADY_RUN } from '../conf.js';
 import { unitsForScript, unitById } from '../data/kana.js';
 import { kanaCard } from './cards.js';
 import { soon } from './progress.js';
@@ -45,10 +45,10 @@ export function applyScan(store, scan, now, rng = Math.random) {
     for (const k of unitById.get(unitId).kana) {
       const level = skills[k.id]?.s ?? -1;
       if (verdict.get(k.id) === false) {
-        if (passed || level >= 0) skills[k.id] = { s: Math.min(1, Math.max(0, level < 0 ? 1 : level)), due: now };
+        if (passed || level >= 0) skills[k.id] = { s: Math.min(1, Math.max(0, level < 0 ? 1 : level)), due: now, at: now, run: 0 };
       } else if (passed) {
         const known = verdict.get(k.id) ? KNOWN_LEVEL + 1 : KNOWN_LEVEL;
-        skills[k.id] = { s: Math.max(level, known), due: soon(now, rng) };
+        skills[k.id] = { s: Math.max(level, known), due: soon(now, rng), at: now, run: STEADY_RUN };
       }
     }
   }

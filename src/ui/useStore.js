@@ -1,7 +1,8 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { LEGACY_STORE_KEY, STORE_KEY } from '../conf.js';
+import { adopt, stamp } from '../core/merge.js';
 import { emptyStore, forgetGuessedCombos, migrateLegacy } from '../core/progress.js';
-import { fillMissions } from '../core/missions.js';
+import { createSync } from '../core/sync.js';
 
 const parse = key => {
   try { return JSON.parse(localStorage.getItem(key)); } catch { return null; }
@@ -9,17 +10,29 @@ const parse = key => {
 const load = () => {
   const saved = parse(STORE_KEY);
   const store = saved ? { ...emptyStore(), ...saved } : migrateLegacy(parse(LEGACY_STORE_KEY), Date.now());
-  return fillMissions(forgetGuessedCombos(store));
+  return forgetGuessedCombos(adopt(store));
 };
 
 export function useStore() {
   const [store, setStore] = useState(load);
+  const [syncState, setSyncState] = useState(null);
   const latest = useRef(store);
+  const sync = useRef(null);
+  const save = useCallback(next => {
+    latest.current = next;
+    localStorage.setItem(STORE_KEY, JSON.stringify(next));
+    setStore(next);
+  }, []);
   const commit = useCallback(change => {
-    latest.current = typeof change === 'function' ? change(latest.current) : { ...latest.current, ...change };
-    localStorage.setItem(STORE_KEY, JSON.stringify(latest.current));
-    setStore(latest.current);
+    const before = latest.current;
+    const next = typeof change === 'function' ? change(before) : { ...before, ...change };
+    save(stamp(before, next, Date.now()));
+    sync.current?.changed();
     return latest.current;
   }, []);
-  return [store, commit];
+  useEffect(() => {
+    sync.current = createSync({ read: () => latest.current, write: save, onState: setSyncState });
+    return sync.current.start();
+  }, []);
+  return [store, commit, syncState];
 }

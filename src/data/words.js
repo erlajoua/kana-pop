@@ -201,4 +201,3 @@ export const words = [
   ...katakanaWords.map(makeWord('katakana'))
 ];
 export const wordById = new Map(words.map(w => [w.id, w]));
-export const wordsOfUnit = unitId => words.filter(w => w.unitId === unitId);

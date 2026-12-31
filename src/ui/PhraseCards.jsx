@@ -8,15 +8,13 @@ const ASK = {
 };
 
 export function ShowCard({ card, store, onSpeak, onNext }) {
-  const { phrase, opening } = card;
+  const { phrase } = card;
   return <div className="intro">
-    <p className="ask">{opening ? 'Nouvelle particule' : 'Nouvelle phrase'}</p>
-    {opening && <p className="talk-sign" lang="ja">{opening.jp}</p>}
-    {opening && <p className="intro-tip why">{opening.rule}</p>}
+    <p className="ask">Nouvelle phrase</p>
     <button className="phrase-box on" onClick={onSpeak} aria-label="Écouter">
       <Phrase phrase={phrase} store={store} full glossed focus={chapterById.get(phrase.chapterId).focus} /></button>
     <p className="phrase-fr">{phrase.fr}</p>
-    {phrase.why && !opening && <p className="intro-tip why">{phrase.why}</p>}
+    {phrase.why && <p className="intro-tip why">{phrase.why}</p>}
     <button className="primary wide" onClick={onNext}>C’est vu</button>
   </div>;
 }

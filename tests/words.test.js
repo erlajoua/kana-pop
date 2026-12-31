@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { kana, unitById } from '../src/data/kana.js';
-import { tokenize, romanize, words, wordsOfUnit } from '../src/data/words.js';
+import { tokenize, romanize, words } from '../src/data/words.js';
 import { phrases } from '../src/data/phrases.js';
 import { finds } from '../src/data/finds.js';
 import { VOICE } from '../src/conf.js';
@@ -21,7 +21,7 @@ for (const w of words) {
   assert.equal(unit.script, w.script, `${w.char} est rangé dans le mauvais alphabet`);
 }
 assert.ok(words.find(w => w.char === 'きって').kanaIds.includes('h-つ'), 'っ demande de connaître つ');
-assert.ok(wordsOfUnit('h-a').length >= 4, 'La première station doit déjà donner des mots');
+assert.ok(words.filter(w => w.unitId === 'h-a').length >= 4, 'La première station doit déjà donner des mots');
 
 const voiceKeys = [...new Set([
   ...kana.map(k => k.romaji), ...words.map(w => w.id), ...phrases.map(p => p.id), ...finds.map(f => f.id)
