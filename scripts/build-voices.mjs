@@ -13,10 +13,10 @@ const ENGINE = process.env.VOICEVOX_URL || 'http://127.0.0.1:50121';
 const OUT = new URL('../public/voices/', import.meta.url);
 const PARALLEL = 6;
 const PROSODY = {
-  kana: { speedScale: 0.95, intonationScale: 1, pitchScale: 0.05 },
-  word: { speedScale: 0.92, intonationScale: 1.05, pitchScale: 0.04 },
-  phrase: { speedScale: 0.9, intonationScale: 1.05, pitchScale: 0.04 },
-  find: { speedScale: 0.95, intonationScale: 1.05, pitchScale: 0.04 }
+  kana: { speedScale: 0.84, intonationScale: 1, pitchScale: 0.05 },
+  word: { speedScale: 0.8, intonationScale: 1.05, pitchScale: 0.04 },
+  phrase: { speedScale: 0.78, intonationScale: 1.05, pitchScale: 0.04 },
+  find: { speedScale: 0.82, intonationScale: 1.05, pitchScale: 0.04 }
 };
 const MIN_KANA_VOWEL = 0.32;
 const TARGET_RMS = 0.14;

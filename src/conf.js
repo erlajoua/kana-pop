@@ -102,4 +102,4 @@ export const SPELL_GAP = 0.09;
 export const SPELL_PAUSE = 0.28;
 export const ONSET_THRESHOLD = 0.008;
 export const ONSET_LEAD = 0.012;
-export const VOICE_CACHE = 'kana-pop-voices-7';
+export const VOICE_CACHE = 'kana-pop-voices-8';
