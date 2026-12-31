@@ -1,13 +1,14 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { REVEAL_MS, SKIP_GUARD_MS } from '../conf.js';
 import { hush, prepare, say } from '../core/audio.js';
+import { silentCard } from '../core/cards.js';
 import { effects } from '../core/effects.js';
 import { noteAnswer } from '../core/mixups.js';
 import { introducePhrase, needsReading } from '../core/phraseCards.js';
 import { answerTalk, isRight, requeueTalk } from '../core/talk.js';
 import { Phrase } from './Phrase.jsx';
 import { QuizCard, ShowCard } from './PhraseCards.jsx';
-import { SpeakerIcon } from './SpeakerIcon.jsx';
+import { SoundButton } from './SoundButton.jsx';
 
 const firstRun = cards => ({
   cards, index: 0, answered: 0, right: 0, wrong: 0, combo: 0, best: 0,
@@ -21,7 +22,7 @@ export function Talk({ store, commit, session, onEnd }) {
   const [built, setBuilt] = useState([]);
   const ended = useRef(false);
   const revealedAt = useRef(0);
-  const card = run.cards[run.index];
+  const card = store.sound ? run.cards[run.index] : silentCard(run.cards[run.index]);
   const { phrase, chapter } = card;
   const speak = () => { if (phrase) say(phrase); };
 
@@ -34,8 +35,8 @@ export function Talk({ store, commit, session, onEnd }) {
 
   useEffect(() => {
     prepare(run.cards[run.index + 1]?.phrase);
-    if (card.kind === 'listen' || (store.sound && card.kind === 'show')) speak();
-  }, [run.index]);
+    if (status === 'ask' && ['listen', 'show'].includes(card.kind)) speak();
+  }, [run.index, store.sound]);
 
   function answer(choice) {
     if (status !== 'ask') return;
@@ -92,8 +93,7 @@ export function Talk({ store, commit, session, onEnd }) {
       <button className="round-btn" onClick={() => end(run)} aria-label="Arrêter">✕</button>
       {session.more ? <div className="count">{run.index + 1}</div> : <div className="lamps" aria-label={`Carte ${run.index + 1} sur ${run.cards.length}`}>
         {run.cards.map((_, i) => <i key={i} className={i < run.index || (i === run.index && status === 'right') ? 'on' : i === run.index ? 'here' : ''} />)}</div>}
-      <button className="round-btn" onClick={() => commit(s => ({ ...s, sound: !s.sound }))} aria-pressed={store.sound}
-        aria-label={store.sound ? 'Couper la voix' : 'Activer la voix'}><SpeakerIcon on={store.sound} /></button>
+      <SoundButton store={store} commit={commit} />
     </div>
     <div className="score" aria-live="off">{run.combo >= 3 && <span key={run.combo} className="combo">{run.combo} d’affilée</span>}</div>
 

@@ -3,6 +3,10 @@ import { AUDIO_SESSION, DECODE_RATE } from '../conf.js';
 let context = null;
 let session = AUDIO_SESSION.alone;
 let stale = false;
+let muted = false;
+
+export const setMuted = value => { muted = value; };
+export const isMuted = () => muted;
 
 function applySession(type) {
   session = type;

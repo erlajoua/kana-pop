@@ -16,6 +16,7 @@ import { Notebook } from './ui/Notebook.jsx';
 import { Phrases } from './ui/Phrases.jsx';
 import { Play } from './ui/Play.jsx';
 import { Result } from './ui/Result.jsx';
+import { SoundButton } from './ui/SoundButton.jsx';
 import { Talk } from './ui/Talk.jsx';
 import { Vocab } from './ui/Vocab.jsx';
 import { Welcome } from './ui/Welcome.jsx';
@@ -71,6 +72,7 @@ function App() {
   const tab = { store, commit, onPlay: play };
   const Screen = { phrases: Talk, jog: JogScreen }[session?.kind] || Play;
   return <div className={`app view-${view}`}>
+    {isTab(view) && <SoundButton store={store} commit={commit} labelled />}
     <main>
       {view === 'welcome' && <Welcome store={store} commit={commit} onScan={scan} onSkip={() => commit({ welcomed: true })} />}
       {view === 'kana' && <Kana {...tab} onScan={scan} />}

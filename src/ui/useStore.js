@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { LEGACY_STORE_KEY, STORE_KEY } from '../conf.js';
 import { adopt, stamp } from '../core/merge.js';
+import { hush } from '../core/audio.js';
+import { setMuted } from '../core/audioContext.js';
 import { emptyStore, forgetGuessedCombos, migrateLegacy } from '../core/progress.js';
 import { createSync } from '../core/sync.js';
 
@@ -13,12 +15,22 @@ const load = () => {
   return forgetGuessedCombos(adopt(store));
 };
 
+const applySound = ({ sound }) => {
+  setMuted(!sound);
+  if (!sound) hush();
+};
+
 export function useStore() {
-  const [store, setStore] = useState(load);
+  const [store, setStore] = useState(() => {
+    const loaded = load();
+    applySound(loaded);
+    return loaded;
+  });
   const [syncState, setSyncState] = useState(null);
   const latest = useRef(store);
   const sync = useRef(null);
   const save = useCallback(next => {
+    applySound(next);
     latest.current = next;
     localStorage.setItem(STORE_KEY, JSON.stringify(next));
     setStore(next);

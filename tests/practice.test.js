@@ -3,7 +3,7 @@ import { MIXUP, RECENT, STEADY_RUN, TALK } from '../src/conf.js';
 import { kana, kanaById } from '../src/data/kana.js';
 import { phrases } from '../src/data/phrases.js';
 import { wordById } from '../src/data/words.js';
-import { kanaCard, wordCard } from '../src/core/cards.js';
+import { kanaCard, silentCard, wordCard } from '../src/core/cards.js';
 import { isTender } from '../src/core/drill.js';
 import { duelCards, duelSpam, kanaMixups, mixedPair, noteAnswer, rivalsIn } from '../src/core/mixups.js';
 import { introducePhrase, talkCard } from '../src/core/phraseCards.js';
@@ -83,4 +83,8 @@ const picked = talkSpam({ ...learned, phrases: { ...learned.phrases, 'p-これ�
 assert.deepEqual([...new Set(picked.cards.map(c => c.phrase.chapterId))], ['quoi'], 'Un bloc choisi ne sort que ses phrases');
 assert.equal(talkSpam(learned, 'phrases', []).cards.length, 0);
 assert.equal(talkSpam(learned, 'particles', [RECENT]).cards.length, 0, 'Phrases et particules restent séparées');
+assert.equal(silentCard(kanaCard('listen', kanaOf('h-ぬ'), kana, rng)).kind, 'find');
+assert.equal(silentCard(wordCard('wordHear', dog, [], rng)).kind, 'meaning');
+assert.equal(silentCard(talkCard('listen', phrases[0], rng)).kind, 'meaning');
+assert.equal(silentCard(nu), nu, 'Les autres questions ne changent pas');
 console.log('✓ consolidation, spam sans fin et sosies');

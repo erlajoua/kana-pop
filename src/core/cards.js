@@ -106,6 +106,12 @@ export function wordCard(kind, word, pool, rng = Math.random, { spare = [], riva
   return { ...card, answer: word.char, choices: shuffle([...word.tokens.map(t => t.char), ...tileDecoys(word, rng, rivals)], rng) };
 }
 
+export function silentCard(card) {
+  if (card.kind === 'wordHear') return { ...card, kind: 'meaning' };
+  if (card.kind === 'listen') return { ...card, kind: card.phrase ? 'meaning' : 'find' };
+  return card;
+}
+
 export function revealTime(card, status, { isScan, isFragile }) {
   if (isScan) return REVEAL_MS.scan;
   if (status === 'wrong') return null;

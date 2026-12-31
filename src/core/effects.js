@@ -1,9 +1,10 @@
-import { audioContext } from './audioContext.js';
+import { audioContext, isMuted } from './audioContext.js';
 
 const HIRAJOSHI = [0, 2, 3, 7, 8];
 const ROOT = 392;
 
 function tone({ frequency, at = 0, length = 0.4, gain = 0.12, type = 'triangle', slideTo }) {
+  if (isMuted()) return;
   const ctx = audioContext();
   if (!ctx) return;
   const start = ctx.currentTime + at;

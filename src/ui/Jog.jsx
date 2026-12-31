@@ -25,8 +25,8 @@ export function Jog({ store, commit, onPlay }) {
     <div className="segmented small" role="group" aria-label="Temps pour deviner, puis pour lire la réponse">
       {JOG.shows.find(m => m.id === show).seconds.map((n, i) => <button key={n} aria-pressed={pace === i} onClick={() => save({ pace: i })}>{n} s + {n} s</button>)}
     </div>
-    <label className="toggle"><span>Dire la réponse<small>Coupe le mode silencieux de l’iPhone pour l’entendre.</small></span>
-      <input type="checkbox" checked={voice} onChange={e => save({ voice: e.target.checked })} /></label>
+    <label className="toggle"><span>Dire la réponse<small>{store.sound ? 'Coupe le mode silencieux de l’iPhone pour l’entendre.' : 'Mode muet : la réponse s’affiche sans être dite.'}</small></span>
+      <input type="checkbox" checked={voice && store.sound} disabled={!store.sound} onChange={e => save({ voice: e.target.checked })} /></label>
     {isPhrases
       ? <ChapterPicker store={store} selected={chapters} onSelect={list => save({ chapters: list })} />
       : <BlockPicker store={store} commit={commit} selected={blocks} onSelect={list => save({ blocks: list })} />}

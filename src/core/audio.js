@@ -1,7 +1,7 @@
 import {
   AUDIO_CACHE_SIZE, ONSET_LEAD, ONSET_THRESHOLD, SPELL_GAP, SPELL_PAUSE, VOICE_CACHE, VOICE_INDEX_URL, VOICE_PACK_URL
 } from '../conf.js';
-import { audioContext, decodeAudio } from './audioContext.js';
+import { audioContext, decodeAudio, isMuted } from './audioContext.js';
 
 const decoded = new Map();
 const player = typeof Audio === 'undefined' ? null : new Audio();
@@ -104,6 +104,7 @@ function startAt(context, { buffer, onset }, when) {
 
 export async function say(thing) {
   hush();
+  if (isMuted()) return;
   const mine = turn;
   const key = keyOf(thing);
   const context = audioContext();
@@ -123,6 +124,7 @@ export const syllablesOf = word => word.tokens.map((token, i) => {
 });
 
 export async function spell(word) {
+  if (isMuted()) return;
   const context = audioContext();
   if (!context || !keepsPlayingOnSilent) { say(word); return; }
   hush();

@@ -30,7 +30,7 @@ const syncText = state => {
 
 function Settings({ store, commit, syncState }) {
   const toggles = [
-    ['sound', 'Voix automatique', 'Prononce chaque kana et chaque mot.'],
+    ['sound', 'Son', 'Coupé : ni voix ni effets, et aucune question d’écoute.'],
     ['effects', 'Effets sonores', 'Les notes montent quand tu enchaînes.'],
     ['draw', 'Écriture dans les sessions', 'Ajoute des kana à dessiner au doigt.']
   ];

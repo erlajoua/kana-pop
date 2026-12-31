@@ -232,6 +232,9 @@ nav [aria-current]{color:var(--lamp)}
 .draw-actions .plain{font-size:15px;padding:13px 8px}
 
 .jog{position:fixed;z-index:6;inset:0;background:#fff;color:#000;display:grid;grid-template-rows:minmax(0,1fr) auto auto auto;overflow:hidden;cursor:pointer;user-select:none;-webkit-user-select:none}
+.sound-btn.is-muted{background:var(--shu)}
+.app>.sound-btn{position:absolute;z-index:2;top:calc(18px + env(safe-area-inset-top));right:16px;display:flex;align-items:center;justify-content:center;gap:6px;width:auto;min-width:44px;border-radius:22px}
+.app>.is-muted{padding:0 14px}
 .jog .round-btn{position:absolute;z-index:1;top:calc(12px + env(safe-area-inset-top));left:14px;width:52px;height:52px}
 .jog-card{--size:min(92vw / var(--letters),48dvh / var(--lines));display:grid;place-content:center;justify-items:center;text-align:center;padding:calc(64px + env(safe-area-inset-top)) 0 0;gap:1dvh}
 .jog-face{font:900 var(--size)/1.05 'Noto Sans JP',sans-serif;max-width:calc(var(--letters) * var(--size) + 2px);line-break:strict;overflow-wrap:anywhere}

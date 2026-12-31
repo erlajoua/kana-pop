@@ -11,6 +11,7 @@ Un onglet par sujet, tous construits pareil : une leçon à continuer, puis des 
 - **Course** : kana, mots ou phrases en très gros, d'abord seuls puis avec la réponse, écran allumé, voix en option par-dessus la musique.
 - **Carnet** : kana, mots lus, trouvailles et réglages.
 - **Consolidation** : tant que la dernière leçon n'est pas solide (`STEADY_RUN` bonnes réponses de suite), la session suivante la retravaille au lieu d'ajouter du nouveau.
+- **Mode muet** : le haut-parleur en haut à droite coupe voix et effets, et change les questions d'écoute en questions à lire. Réglage propre à chaque appareil.
 - **Couleurs** : rose pour les hiragana, bleu pour les katakana, partout.
 
 ## Progression partagée

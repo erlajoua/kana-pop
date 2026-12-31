@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { KNOWN_LEVEL, SKIP_GUARD_MS } from '../conf.js';
 import { applyAnswer, introduce, levelOf, touchDay } from '../core/progress.js';
-import { revealTime } from '../core/cards.js';
+import { revealTime, silentCard } from '../core/cards.js';
 import { noteAnswer } from '../core/mixups.js';
 import { requeue } from '../core/wave.js';
 import { answerScan, scanCard } from '../core/scan.js';
@@ -11,7 +11,7 @@ import { hush, prepare, say, spell } from '../core/audio.js';
 import { effects } from '../core/effects.js';
 import { DrawChallenge } from './DrawChallenge.jsx';
 import { Family } from './Family.jsx';
-import { SpeakerIcon } from './SpeakerIcon.jsx';
+import { SoundButton } from './SoundButton.jsx';
 
 const ASK = {
   read: 'Quel son ?', find: 'Quel kana ?', listen: 'Qu’as-tu entendu ?',
@@ -41,7 +41,7 @@ export function Play({ store, commit, session, onEnd }) {
   const [built, setBuilt] = useState([]);
   const [gone, setGone] = useState(false);
   const ended = useRef(false);
-  const card = run.cards[run.index];
+  const card = store.sound ? run.cards[run.index] : silentCard(run.cards[run.index]);
   const subject = card.kana || card.word;
   const speak = useCallback(() => say(subject), [subject]);
 
@@ -61,7 +61,7 @@ export function Play({ store, commit, session, onEnd }) {
     if (status !== 'ask') return;
     if (isScan) prepare(subject);
     if (isHeard(card) || (store.sound && ['intro', 'draw', 'build', 'wordShow'].includes(card.kind))) speak();
-  }, [run.index]);
+  }, [run.index, store.sound]);
 
   function answer(choice, forced) {
     if (status !== 'ask') return;
@@ -175,8 +175,7 @@ export function Play({ store, commit, session, onEnd }) {
       {isScan || session.more
           ? <div className="count">{run.index + 1}</div>
           : <div className="lamps" aria-label={`Carte ${run.index + 1} sur ${run.cards.length}`}>{run.cards.map((_, i) => <i key={i} className={i < run.index || (i === run.index && answeredWell) ? 'on' : i === run.index ? 'here' : ''} />)}</div>}
-      <button className="round-btn" onClick={() => commit(s => ({ ...s, sound: !s.sound }))} aria-pressed={store.sound}
-        aria-label={store.sound ? 'Couper la voix' : 'Activer la voix'}><SpeakerIcon on={store.sound} /></button>
+      <SoundButton store={store} commit={commit} />
     </div>
 
     {!isScan && <div className="score" aria-live="off">
@@ -248,7 +247,7 @@ export function Play({ store, commit, session, onEnd }) {
           : <><b lang="ja">{card.kana.char}</b> {card.kana.romaji}</>}</p>
         {card.kana && (status === 'wrong' || (isFragile && card.kana.group === 'combo')) && <small>{mnemonicOf(card.kana)}</small>}
         {marks.map(m => <small key={m}>{markHints[m]}</small>)}
-        {status === 'wrong' && card.word && <button className="link" onClick={() => spell(card.word)}>Écouter syllabe par syllabe</button>}
+        {status === 'wrong' && card.word && store.sound && <button className="link" onClick={() => spell(card.word)}>Écouter syllabe par syllabe</button>}
         {status === 'wrong' && <button className="primary" onClick={next}>Continuer</button>}
       </>}
     </div>

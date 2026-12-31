@@ -120,7 +120,7 @@ async function open(browser, blobs = memoryBlobs()) {
     return page.waitForFunction(() => !document.querySelector('.play.is-right'), null, { timeout: 1000 });
   }
   const learner = change => boot(null, {
-    welcomed: true, script: 'hiragana', sound: false,
+    welcomed: true, script: 'hiragana',
     skills: Object.fromEntries(known.map(id => [id, { s: 2, due: 0 }])), ...change
   });
   const leaveAndReturn = () => page.evaluate(() => {
@@ -161,6 +161,53 @@ const parts = {
     await mac.page.getByRole('tab', { name: 'Réglages' }).click();
     await mac.page.getByText(/Synchronisée à/).waitFor();
     if (process.env.SHOTS) await mac.page.screenshot({ path: `${process.env.SHOTS}/sync.png` });
+  },
+  async mute(ui) {
+    const { page, play, tab, button, shot, fits, hurry, respond, respondTalk, learner, talkKinds, leaveAndReturn } = ui;
+    const verbs = [...phraseById.values()].filter(p => p.chapterId === 'verbes').slice(0, 3);
+    const recent = list => Object.fromEntries(list.map(x => [x.id, { s: 1, due: 0 }]));
+    await learner({ phrases: recent(verbs), words: recent(words.filter(w => ['いえ', 'いぬ', 'ねこ', 'かお'].includes(w.char))) });
+    await page.evaluate(() => {
+      window.tones = 0;
+      const start = OscillatorNode.prototype.start;
+      OscillatorNode.prototype.start = function track(...args) { window.tones += 1; return start.apply(this, args); };
+    });
+    await tab('Mots');
+    await button(/^Spammer la sélection ∞/).click();
+    while (await play.getAttribute('data-kind') !== 'wordHear') { await respond(); await hurry(); }
+    await button('Passer en mode muet').click();
+    assert.equal(await play.getAttribute('data-kind'), 'meaning', 'La question d’écoute en cours devient une question à lire');
+    assert.notEqual(await page.locator('.lightbox .face').innerText(), '？', 'Le mot est affiché');
+    await shot('mute-word');
+    const heard = () => page.evaluate(() => window.played + window.tones);
+    const before = await heard();
+    for (let i = 0; i < 14; i++) {
+      assert.notEqual(await play.getAttribute('data-kind'), 'wordHear');
+      await respond({ right: i !== 2 });
+      if (i === 2) await button('Continuer').click();
+      await hurry();
+    }
+    await button('Arrêter').click();
+    await button('Retour à Mots').click();
+    await shot('mute-tab');
+    await tab('Phrases');
+    talkKinds.clear();
+    await button(/^Spammer la sélection ∞/).click();
+    for (let i = 0; i < 12; i++) await respondTalk();
+    assert.ok(!talkKinds.has('listen'), 'Aucune phrase à écouter en mode muet');
+    await button('Arrêter').click();
+    await button('Retour à Phrases').click();
+    await tab('Kana');
+    await page.locator('.station-kana button').first().click();
+    await leaveAndReturn();
+    assert.equal(await heard(), before, 'Aucun son en mode muet');
+    await tab('Course');
+    await fits('Course en muet');
+    assert.ok(await page.locator('.toggle input').isDisabled());
+    await page.reload();
+    await button('Remettre le son').click();
+    await page.locator('.station-kana button').first().click();
+    await page.waitForFunction(() => window.played > 0);
   },
   async mixups(ui) {
     const { page, readStore, play, button, current, hurry, learner, shot, respond } = ui;
